@@ -260,7 +260,7 @@
       // Inline scripts after this editor may not have been parsed when its template was captured.
       const scriptKeys=new Set([...html.querySelectorAll('script')].map(s=>s.id||s.getAttribute('src')).filter(Boolean));
       for(const script of document.querySelectorAll('script')){const key=script.id||script.getAttribute('src');if(key&&!scriptKeys.has(key)){html.querySelector('body').appendChild(script.cloneNode(true));scriptKeys.add(key);}}
-      for(const dialog of html.querySelectorAll('dialog'))dialog.removeAttribute('open');html.querySelector('meta[name="archive-shared"]')?.remove();html.querySelector('#cloud-banner')?.remove();for(const script of html.querySelectorAll('script[src="cloud.js"],#cloud-script'))script.remove();
+      for(const dialog of html.querySelectorAll('dialog'))dialog.removeAttribute('open');html.querySelector('meta[name="archive-shared"]')?.remove();html.querySelector('meta[name="archive-api"]')?.remove();html.querySelector('#cloud-banner')?.remove();for(const script of html.querySelectorAll('script[src^="cloud.js"],#cloud-script'))script.remove();
       html.querySelector('#toast')?.classList.remove('visible');
       for(const note of html.querySelectorAll('.editor-footer>p'))if(note.textContent.includes('同步给所有人'))note.textContent='这是离线副本，修改保存在当前浏览器。导出 HTML 可保存完整版本。';const dataNode=html.querySelector('#catalog-data,script[src="data.js"]');
       const inline=document.createElement('script');inline.id='catalog-data';
@@ -274,7 +274,7 @@
       for(const script of [...html.querySelectorAll('head script')])html.querySelector('body').appendChild(script);
       const favicon=html.querySelector('link[rel="icon"]');if(favicon&&!favicon.href.startsWith('data:')){const r=await fetch(new URL(favicon.getAttribute('href'),location.href));favicon.href=await fileData(await r.blob());}
       const url=URL.createObjectURL(new Blob(['<!doctype html>\n'+html.outerHTML],{type:'text/html;charset=utf-8'}));
-      const link=document.createElement('a');link.href=url;link.download='SUBCREW款式资料库-已更新.html';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);A.toast('完整 HTML 已导出，包含本次修改和所有图片');
+      const link=document.createElement('a');link.href=url;link.download='加工设计制单-已更新.html';document.body.append(link);link.click();link.remove();setTimeout(()=>URL.revokeObjectURL(url),60000);A.toast('完整 HTML 已导出，包含本次修改和所有图片');
     }catch(e){A.toast('导出失败：'+e.message);}finally{button.disabled=false;}
   });
 })();

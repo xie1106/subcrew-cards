@@ -66,6 +66,12 @@
     $('#empty').hidden = products.length !== 0;
     $('#empty h3').textContent = state.favoritesOnly && !favorites.size ? '还没有收藏的款式' : '没有找到匹配的款式';
     $('#empty p').textContent = state.favoritesOnly && !favorites.size ? '点击卡片右上角的爱心，把常用款式留在这里。' : '试试部分款号，或清除分类与搜索条件。';
+    if(window.ARCHIVE_SHARED&&!data.products.length){
+      const loading=!state.sharedStatus||state.sharedStatus==='loading',failed=state.sharedStatus==='error';
+      $('#empty h3').textContent=loading?'正在加载共享资料':failed?'共享资料暂时未能加载':'共享资料库还没有卡片';
+      $('#empty p').textContent=loading?'正在获取大家共用的卡片和原图，请稍候。':failed?'连接未成功，不代表资料被删除。请点击上方“重新连接”，或在系统浏览器中打开。':'可以点击顶部上传按钮批量导入图片。';
+      $('#stat-styles').textContent=$('#stat-images').textContent=loading||failed?'—':'0';
+    }
     $('#library-end').textContent = products.length ? `已显示全部 ${products.length} 个款式` : '';
     $('#library-end').hidden = !products.length;
     $('#grid-view').classList.toggle('selected', state.view === 'grid');

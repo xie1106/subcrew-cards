@@ -1,8 +1,10 @@
-# SUBCREW 共享款式资料库
+# 加工设计制单
 
 在线访问：<https://xie1106.github.io/subcrew-cards/>
 
-GitHub Pages 从 `main` 分支的 `/docs` 发布网页。共享接口由 <https://subcrew-cards.458914253.workers.dev> 提供；页面和后台连接均需网络可达。`docs/index.html` 中的 `archive-api` 配置接口地址，后台仅允许本站和 `https://xie1106.github.io` 访问。Cloudflare 默认域名在部分网络中可能无法连接，此时网页会提示共享资料未加载，不能保存；不会把本机副本当作共享库。
+GitHub Pages 从 `main` 分支的 `/docs` 发布网页。共享接口优先使用 <https://xie1106-subcrew-api.pages.dev>，备用地址为 <https://subcrew-cards.458914253.workers.dev>。两者通过 Cloudflare 服务绑定访问同一个数据库，不复制卡片或图片。网页会选择可连接的地址，并在连接失败时显示重试提示。`docs/index.html` 中的 `archive-api` 配置逗号分隔的接口地址，后台仅允许本站和 `https://xie1106.github.io` 访问。
+
+`gateway/` 是备用共享连接的 Pages 项目，在该目录运行 `npx wrangler pages deploy public --project-name xie1106-subcrew-api --branch main --no-bundle` 即可更新。服务绑定 `BACKEND` 指向 `subcrew-cards` Worker；不会新建共享数据库。
 
 公开访问的手机和电脑网页。所有访问者共用一套卡片、原图和资料，上传、编辑和删除通过 WebSocket 同步。
 

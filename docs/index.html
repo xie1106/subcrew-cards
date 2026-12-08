@@ -2,21 +2,21 @@
 <html lang="zh-CN">
 <head>
   <meta name="archive-shared" content="true">
-  <meta name="archive-api" content="https://subcrew-cards.458914253.workers.dev">
+  <meta name="archive-api" content="https://xie1106-subcrew-api.pages.dev,https://subcrew-cards.458914253.workers.dev">
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="theme-color" content="#f5f5f1">
-  <meta name="description" content="SUBCREW 款式资料库：按款号搜索设计卡片与商品图片。">
-  <title>SUBCREW · 款式资料库</title>
+  <meta name="description" content="加工设计制单：按款号搜索设计卡片与商品图片。">
+  <title>加工设计制单</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="editor.css">
-  <script defer src="cloud.js"></script>
+  <link rel="stylesheet" href="editor.css?v=20261208-mobile1">
+  <script defer src="cloud.js?v=20261208-mobile1"></script>
   <script defer src="data.js"></script>
-  <script defer src="app.js"></script>
+  <script defer src="app.js?v=20261208-mobile1"></script>
   <script defer src="vendor/tesseract.min.js"></script>
   <script defer src="ocr.js"></script>
-  <script defer src="editor.js"></script>
+  <script defer src="editor.js?v=20261208-mobile1"></script>
   <script defer src="batch.js"></script>
   <script defer src="delete.js"></script>
 </head>
@@ -34,13 +34,13 @@
   </defs></svg>
   <header class="topbar">
     <a class="brand" href="./" aria-label="SUBCREW 款式资料库首页">SUBCREW<span class="brand-dot"></span></a>
-    <span class="brand-divider"></span><span class="top-title">款式资料库</span>
+    <span class="brand-divider"></span><span class="top-title">加工设计制单</span>
     <span class="archive-label">THE STYLE ARCHIVE</span>
     <button id="upload-card" class="header-action" aria-label="批量上传图片"><svg><use href="#i-archive"/></svg><span>批量上传</span></button>
     <button id="export-html" class="header-action"><svg><use href="#i-download"/></svg><span>导出 HTML</span></button>
     <button id="top-favorites" class="top-favorites"><svg><use href="#i-heart"/></svg><span>我的收藏</span><b id="favorite-count">0</b></button>
   </header>
-  <div id="cloud-banner" class="cloud-banner" role="status">正在连接共享资料库…</div>
+  <div id="cloud-banner" class="cloud-banner" role="status"><span id="cloud-message">正在连接共享资料库…</span><button type="button" id="cloud-retry">重新连接</button></div>
   <div class="workspace">
     <aside class="sidebar" aria-label="款式分类">
       <div class="side-heading">资料浏览 <span>LIBRARY</span></div>
