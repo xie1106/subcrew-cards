@@ -167,6 +167,7 @@
   $('#cards').addEventListener('click',async e=>{const button=e.target.closest('[data-edit-sku]');if(!button)return;await ready;const product=A.data.products.find(p=>p.sku===button.dataset.editSku);if(product)startEdit(product);});
   $('#upload-images').addEventListener('change',e=>{upload(e.target.files);e.target.value='';});
   $('#replace-image').addEventListener('change',e=>{upload(e.target.files,true);e.target.value='';});
+  $('#add-card').addEventListener('click',async()=>{await ready;startEdit();});
   const zone=$('#upload-zone');for(const name of ['dragenter','dragover'])zone.addEventListener(name,e=>{e.preventDefault();zone.classList.add('dragging');});
   for(const name of ['dragleave','drop'])zone.addEventListener(name,e=>{e.preventDefault();zone.classList.remove('dragging');if(name==='drop')upload(e.dataTransfer.files);});
   $('#edit-images').addEventListener('click',e=>{
@@ -247,7 +248,7 @@
   document.addEventListener('keydown',e=>{if($('#image-viewer').open){if(e.key==='ArrowRight'){e.preventDefault();A.cycleImage(1);}if(e.key==='ArrowLeft'){e.preventDefault();A.cycleImage(-1);}if(e.key==='+'||e.key==='=')zoomTo(zoom*1.3);if(e.key==='-')zoomTo(zoom/1.3);}});
   // An exported HTML contains the edited catalog, original image bytes and OCR engine.
   async function srcData(src){if(src.startsWith('data:'))return src;const r=await fetch(new URL(src,location.href));if(!r.ok)throw Error('图片读取失败');return fileData(await r.blob());}
-  $('#export-html').addEventListener('click',async()=>{
+  $('#export-html')?.addEventListener('click',async()=>{
     const button=$('#export-html');button.disabled=true;
     try{
       await ready;A.toast('正在整理图片和修改后的资料…');

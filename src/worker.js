@@ -34,6 +34,17 @@ export class SharedLibrary extends DurableObject {
   revision(){return this.sql.exec("SELECT value FROM meta WHERE key='revision'").one().value;}
   catalog(){return {products:[...this.sql.exec('SELECT data FROM products ORDER BY rowid')].map(row=>JSON.parse(row.data)),revision:this.revision(),modifiedAt:Date.now()};}
   broadcast(){const message=JSON.stringify({type:'changed',revision:this.revision()});for(const ws of this.ctx.getWebSockets()){try{ws.send(message);}catch{}}}
+  cleanupImages(){
+    let removedImages=0,removedBytes=0;
+    // Keep the existing upload window so another person's in-progress upload is safe.
+    this.ctx.storage.transactionSync(()=>{
+      const expired=[...this.sql.exec('SELECT id,size FROM images WHERE created<? AND id NOT IN (SELECT image_id FROM refs)',Date.now()-3600000)];
+      for(const {id,size} of expired){this.sql.exec('DELETE FROM chunks WHERE image_id=?',id);this.sql.exec('DELETE FROM images WHERE id=?',id);removedImages++;removedBytes+=size;}
+    });
+    const storedImages=this.sql.exec('SELECT COUNT(*) AS count FROM images').one().count;
+    const referencedImages=this.sql.exec('SELECT COUNT(DISTINCT image_id) AS count FROM refs').one().count;
+    return {removedImages,removedBytes,storedImages,referencedImages,pendingUploads:storedImages-referencedImages,cards:this.sql.exec('SELECT COUNT(*) AS count FROM products').one().count};
+  }
   async fetch(request){
     try{
       const url=new URL(request.url),path=url.pathname;
@@ -45,6 +56,7 @@ export class SharedLibrary extends DurableObject {
       }
       if(path==='/api/catalog'&&request.method==='GET')return json(this.catalog());
       if(path==='/api/health')return json({ok:true,storage:'sqlite',revision:this.revision()});
+      if(path==='/api/cleanup-images'&&request.method==='POST')return json(this.cleanupImages());
       const match=/^\/media\/([a-f0-9]{64})$/.exec(path);
       if(match&&['GET','HEAD'].includes(request.method)){
         const image=[...this.sql.exec('SELECT * FROM images WHERE id=?',match[1])][0];
@@ -113,10 +125,7 @@ export class SharedLibrary extends DurableObject {
   webSocketMessage(ws,message){if(message==='ping')ws.send('pong');}
   webSocketClose(ws,code,reason){if(code!==1006)ws.close(code>=1000&&code<5000&&![1004,1005,1015].includes(code)?code:1000,reason);}
   async alarm(){
-    this.ctx.storage.transactionSync(()=>{
-      const expired=[...this.sql.exec('SELECT id FROM images WHERE created<? AND id NOT IN (SELECT image_id FROM refs)',Date.now()-3600000)];
-      for(const {id} of expired){this.sql.exec('DELETE FROM chunks WHERE image_id=?',id);this.sql.exec('DELETE FROM images WHERE id=?',id);}
-    });
+    this.cleanupImages();
     if([...this.sql.exec('SELECT id FROM images WHERE id NOT IN (SELECT image_id FROM refs) LIMIT 1')].length)await this.ctx.storage.setAlarm(Date.now()+3600000);
   }
 }

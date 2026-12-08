@@ -10,14 +10,14 @@
   <title>加工设计制单</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="editor.css?v=20261208-mobile1">
-  <script defer src="cloud.js?v=20261208-mobile1"></script>
+  <link rel="stylesheet" href="editor.css?v=20261208-layout2">
+  <script defer src="cloud.js?v=20261208-layout2"></script>
   <script defer src="data.js"></script>
-  <script defer src="app.js?v=20261208-mobile1"></script>
+  <script defer src="app.js?v=20261208-layout2"></script>
   <script defer src="vendor/tesseract.min.js"></script>
   <script defer src="ocr.js"></script>
-  <script defer src="editor.js?v=20261208-mobile1"></script>
-  <script defer src="batch.js"></script>
+  <script defer src="editor.js?v=20261208-layout2"></script>
+  <script defer src="batch.js?v=20261208-layout2"></script>
   <script defer src="delete.js"></script>
 </head>
 <body>
@@ -33,11 +33,7 @@
     <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8M9 12h6"/></symbol>
   </defs></svg>
   <header class="topbar">
-    <a class="brand" href="./" aria-label="SUBCREW 款式资料库首页">SUBCREW<span class="brand-dot"></span></a>
-    <span class="brand-divider"></span><span class="top-title">加工设计制单</span>
-    <span class="archive-label">THE STYLE ARCHIVE</span>
-    <button id="upload-card" class="header-action" aria-label="批量上传图片"><svg><use href="#i-archive"/></svg><span>批量上传</span></button>
-    <button id="export-html" class="header-action"><svg><use href="#i-download"/></svg><span>导出 HTML</span></button>
+    <a class="site-title" href="./">加工设计制单</a>
     <button id="top-favorites" class="top-favorites"><svg><use href="#i-heart"/></svg><span>我的收藏</span><b id="favorite-count">0</b></button>
   </header>
   <div id="cloud-banner" class="cloud-banner" role="status"><span id="cloud-message">正在连接共享资料库…</span><button type="button" id="cloud-retry">重新连接</button></div>
@@ -50,12 +46,15 @@
       <div class="sidebar-note"><span class="status-dot"></span>资料已整理归档<p>来源：sub.xlsx<br>更新于 2026.12.08</p></div>
     </aside>
     <main>
-      <section class="intro">
-        <div><div class="eyebrow"><span></span> SUBCREW COLLECTION</div><h1>每一款，都有迹可循。</h1><p class="intro-copy">收录设计卡片与商品图片，输入款号，快速找到所需资料。</p></div>
+      <section class="catalog-heading" aria-label="资料概况">
+        <h1>款式资料</h1>
         <div class="stats"><div><strong id="stat-styles">—</strong><span>收录款式</span></div><i></i><div><strong id="stat-images">—</strong><span>归档图片</span></div></div>
       </section>
       <section class="search-section" aria-label="搜索款式">
+        <div class="search-actions-row">
         <div class="search-box"><svg><use href="#i-search"/></svg><label class="sr-only" for="search">搜索款号、版单号或商品标签</label><input id="search" type="search" placeholder="输入款号搜索图片，如 SUB10233W" autocomplete="off" spellcheck="false"><button id="clear-search" class="icon-button" aria-label="清除搜索" hidden><svg><use href="#i-close"/></svg></button><kbd>/</kbd></div>
+        <div class="library-actions" aria-label="新增资料"><button id="add-card" class="primary-button" type="button"><span aria-hidden="true">＋</span>新增卡片</button><button id="upload-card" class="secondary-button" type="button"><svg><use href="#i-archive"/></svg>批量上传</button></div>
+        </div>
         <div class="search-hint"><span>支持完整款号或部分数字，也可搜索版单号、商品标签</span><span id="source-note">原表重复记录已合并</span></div>
       </section>
       <div id="mobile-categories" class="mobile-categories" aria-label="款式分类"></div>
@@ -94,7 +93,7 @@
         </div>
       </div>
       <div class="edit-error" id="edit-error" role="alert" hidden></div>
-      <footer class="editor-footer"><p>保存后同步给所有人；导出 HTML 可保存离线副本。</p><div><button type="button" id="cancel-edit" class="secondary-button">取消</button><button type="submit" id="save-edit" class="primary-button">保存修改</button></div></footer>
+      <footer class="editor-footer"><p>保存后同步给所有人。</p><div><button type="button" id="cancel-edit" class="secondary-button">取消</button><button type="submit" id="save-edit" class="primary-button">保存修改</button></div></footer>
     </form>
   </dialog>
   <dialog id="image-viewer" aria-label="图片放大查看"><div class="viewer-toolbar"><span id="viewer-title"></span><div><button id="zoom-out" aria-label="缩小">−</button><span id="zoom-value">100%</span><button id="zoom-in" aria-label="放大">＋</button><button id="zoom-fit">适应屏幕</button><button id="zoom-original">原始尺寸</button><button id="viewer-rotate">旋转90°</button><button id="viewer-landscape">横屏查看</button><button id="close-viewer" class="icon-button" aria-label="关闭大图"><svg><use href="#i-close"/></svg></button></div></div><div id="viewer-scroll" class="viewer-scroll"><div id="viewer-canvas"><img id="viewer-image" alt=""></div></div><div class="viewer-footer"><button id="viewer-prev">← 上一张</button><span id="viewer-resolution"></span><button id="viewer-next">下一张 →</button></div></dialog>
