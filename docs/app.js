@@ -98,7 +98,14 @@
   $('#cards').addEventListener('click', e => {
     const favorite = e.target.closest('[data-favorite]');
     if(favorite) {const sku=favorite.dataset.favorite;toggleFavorite(sku);document.querySelector(`[data-favorite="${CSS.escape(sku)}"]`)?.focus({preventScroll:true});return;}
-    const card=e.target.closest('[data-sku]'); if(card) openDetail(card.dataset.sku,card);
+    const card=e.target.closest('[data-sku]');
+    if(card){
+      openDetail(card.dataset.sku,card);
+      if(matchMedia('(pointer: coarse)').matches||matchMedia('(max-width: 680px)').matches){
+        state.viewerOnly=true;
+        window.dispatchEvent(new CustomEvent('archive-card-image'));
+      }
+    }
   });
   function setHash(sku) {
     try {const url=new URL(location.href);url.hash=sku ? 'style='+encodeURIComponent(sku) : '';history.replaceState(null,'',url);} catch (_) { /* file preview may restrict history. */ }
