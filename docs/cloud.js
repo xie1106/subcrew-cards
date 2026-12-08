@@ -38,7 +38,10 @@
     for(const p of snapshot.products){p.images=p.images.map(displaySrc);for(const v of p.variants)v.images=v.images.map(displaySrc);}
     const A=archive,oldCurrent=A.state.current?.id;
     revision=snapshot.revision;loaded=true;connection='ready';A.state.sharedStatus='ready';A.data.products=snapshot.products;A.data.modifiedAt=snapshot.modifiedAt;
-    for(const sku of A.favorites)if(!snapshot.products.some(p=>p.sku===sku))A.favorites.delete(sku);
+    if(Array.isArray(snapshot.favorites)){
+      const ids=new Set(snapshot.favorites);A.favorites.clear();
+      for(const p of snapshot.products)if(ids.has(p.id))A.favorites.add(p.sku);
+    }else for(const sku of A.favorites)if(!snapshot.products.some(p=>p.sku===sku))A.favorites.delete(sku);
     A.saveFavorites();A.reindex();A.render();
     if(oldCurrent){const current=snapshot.products.find(p=>p.id===oldCurrent);if(current){A.state.imageIndex=Math.min(A.state.imageIndex,current.images.length-1);A.openDetail(current.sku);}else{for(const id of ['detail','image-viewer'])document.querySelector('#'+id)?.close();A.state.current=null;}}
     status(readyMessage);
@@ -50,8 +53,17 @@
     syncButton(true);
     if(!loaded)state('loading');
     status('正在同步共享资料…');
-    refreshJob=(loaded?request('catalog').then(snapshot=>({origin:base,snapshot})).catch(discover):discover()).then(({origin,snapshot})=>{
+    refreshJob=(loaded?request('catalog').then(snapshot=>({origin:base,snapshot})).catch(discover):discover()).then(async({origin,snapshot})=>{
       const changed=base!==origin;base=origin;
+      // Import this browser's previous favorites once, merging individual IDs without replacing other devices' choices.
+      if(Array.isArray(snapshot.favorites)){
+        let migrated=false;try{migrated=localStorage.getItem('subcrew-shared-favorites-migrated-v1')==='1';}catch{}
+        if(!migrated){
+          const changes=snapshot.products.filter(p=>archive.favorites.has(p.sku)&&!snapshot.favorites.includes(p.id)).map(p=>({id:p.id,saved:true}));
+          if(changes.length)snapshot=await request('favorites',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({changes})});
+          try{localStorage.setItem('subcrew-shared-favorites-migrated-v1','1');}catch{}
+        }
+      }
       if(!changed&&loaded&&snapshot.revision===revision&&connection==='ready'){status(readyMessage);return;}
       apply(snapshot);
     }).catch(e=>{state('error');status(e.message,true);}).finally(()=>{refreshJob=null;syncButton(false);});
@@ -103,10 +115,19 @@
     catch(error){status(error.message,true);throw error;}
     finally{saving--;syncButton(false);}
   }
+  async function setFavorite(sku,saved){
+    if(!loaded)throw Error('请先点击“同步资料”加载卡片');
+    if(saving||refreshJob)throw Error('正在保存或同步，请稍后收藏');
+    const product=archive.data.products.find(p=>p.sku===sku);if(!product)return;
+    saving++;syncButton(true);status('正在保存共享收藏…');
+    try{apply(await request('favorites',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({changes:[{id:product.id,saved}]})}));return true;}
+    catch(error){status(error.message,true);throw error;}
+    finally{saving--;syncButton(false);}
+  }
   document.querySelector('#cloud-sync')?.addEventListener('click',()=>refresh());
   window.ARCHIVE_SHARED={
     async load(A){archive=A;await refresh();},
-    persistMany,remove,reorder,
+    persistMany,remove,reorder,setFavorite,
     async persistCatalog(){throw Error('请使用卡片上的删除按钮修改共享资料库');}
   };
 })();

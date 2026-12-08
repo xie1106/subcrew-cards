@@ -114,5 +114,6 @@
 
 #image-viewer[open]{touch-action:none}#viewer-image{transform-origin:center;will-change:transform;width:auto;height:auto}
 .paste-image-tools{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}.paste-image-tools .secondary-button{min-height:36px;padding:7px 12px;font-size:12px}.paste-image-tools>span{font-size:10px;color:#839371;line-height:1.7}.paste-image-tools button:disabled{opacity:.5;cursor:wait}
-.card-order-controls{position:absolute;left:10px;bottom:8px;display:flex;gap:5px;z-index:2}.card-order-controls button{display:grid;place-items:center;width:28px;height:27px;padding:0;border:1px solid #dce2d4;border-radius:3px;background:#f8faf4;color:#536542;font-size:17px;line-height:1}.card-order-controls button:hover:enabled{background:#e5eddb}.card-order-controls button:disabled{opacity:.3;cursor:default}.card .card-info{padding-bottom:46px}.favorite-button.saved{box-shadow:0 0 0 2px #d4e2c3}
-@media(max-width:360px){.card-order-controls{bottom:41px}.card .card-info{padding-bottom:79px}}
+
+.card .card-info{padding-bottom:46px}.favorite-button.saved{box-shadow:0 0 0 2px #d4e2c3}
+.can-sort .card-open{cursor:grab}.can-sort .card-image{-webkit-touch-callout:none;user-select:none}.card-dragging{opacity:.25;outline:2px dashed #69894d;outline-offset:-2px}.card-drag-ghost{position:fixed!important;left:0;top:0;margin:0!important;z-index:10000;pointer-events:none;opacity:.9;box-shadow:0 12px 32px #0004;transition:none!important}.sorting-cards,.sorting-cards *{cursor:grabbing!important;user-select:none!important;-webkit-user-select:none!important}

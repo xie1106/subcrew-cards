@@ -31,9 +31,10 @@ export class SharedLibrary extends DurableObject {
     this.sql.exec('CREATE TABLE IF NOT EXISTS refs (product_id TEXT NOT NULL,image_id TEXT NOT NULL,PRIMARY KEY(product_id,image_id))');
     this.sql.exec('CREATE INDEX IF NOT EXISTS refs_image ON refs(image_id)');
     this.sql.exec('CREATE TABLE IF NOT EXISTS card_order (product_id TEXT PRIMARY KEY,position INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS favorites (product_id TEXT PRIMARY KEY)');
   }
   revision(){return this.sql.exec("SELECT value FROM meta WHERE key='revision'").one().value;}
-  catalog(){return {products:[...this.sql.exec('SELECT p.data FROM products p LEFT JOIN card_order o ON o.product_id=p.id ORDER BY COALESCE(o.position,2147483647),p.rowid')].map(row=>JSON.parse(row.data)),revision:this.revision(),modifiedAt:Date.now()};}
+  catalog(){return {products:[...this.sql.exec('SELECT p.data FROM products p LEFT JOIN card_order o ON o.product_id=p.id ORDER BY COALESCE(o.position,2147483647),p.rowid')].map(row=>JSON.parse(row.data)),favorites:[...this.sql.exec('SELECT product_id FROM favorites')].map(row=>row.product_id),revision:this.revision(),modifiedAt:Date.now()};}
   broadcast(){const message=JSON.stringify({type:'changed',revision:this.revision()});for(const ws of this.ctx.getWebSockets()){try{ws.send(message);}catch{}}}
   cleanupImages(){
     let removedImages=0,removedBytes=0;
@@ -56,6 +57,20 @@ export class SharedLibrary extends DurableObject {
         return new Response(null,{status:101,webSocket:client});
       }
       if(path==='/api/catalog'&&request.method==='GET')return json(this.catalog());
+      if(path==='/api/favorites'&&request.method==='POST'){
+        if(Number(request.headers.get('Content-Length')||0)>2*1024*1024)fail('收藏资料过多',413);
+        const change=await request.json();
+        if(!Array.isArray(change.changes)||!change.changes.length||change.changes.length>10000||change.changes.some(v=>!v||typeof v.id!=='string'||typeof v.saved!=='boolean'))fail('收藏格式不正确');
+        this.ctx.storage.transactionSync(()=>{
+          for(const {id,saved} of change.changes){
+            if(![...this.sql.exec('SELECT id FROM products WHERE id=?',id)].length)fail('卡片已删除，请点击“同步资料”后重试',409);
+            if(saved)this.sql.exec('INSERT OR IGNORE INTO favorites VALUES (?)',id);
+            else this.sql.exec('DELETE FROM favorites WHERE product_id=?',id);
+          }
+          this.sql.exec("UPDATE meta SET value=? WHERE key='revision'",this.revision()+1);
+        });
+        this.broadcast();return json(this.catalog());
+      }
       if(path==='/api/order'&&request.method==='POST'){
         if(Number(request.headers.get('Content-Length')||0)>2*1024*1024)fail('排序资料过多',413);
         const change=await request.json();
@@ -122,7 +137,7 @@ export class SharedLibrary extends DurableObject {
             for(const row of this.sql.exec('SELECT image_id FROM refs WHERE product_id=?',id))candidates.add(row.image_id);
             this.sql.exec('DELETE FROM refs WHERE product_id=?',id);
           }
-          for(const entry of remove){this.sql.exec('DELETE FROM products WHERE id=?',entry.id);this.sql.exec('DELETE FROM card_order WHERE product_id=?',entry.id);}
+          for(const entry of remove){this.sql.exec('DELETE FROM products WHERE id=?',entry.id);this.sql.exec('DELETE FROM card_order WHERE product_id=?',entry.id);this.sql.exec('DELETE FROM favorites WHERE product_id=?',entry.id);}
           const revision=this.revision()+1;
           for(const {value:p} of incoming){
             p.revision=revision;

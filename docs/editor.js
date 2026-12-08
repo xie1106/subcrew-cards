@@ -177,10 +177,6 @@
       if(!sku)continue;
       const button=document.createElement('button');button.type='button';button.className='card-edit';button.textContent='编辑';button.dataset.editSku=sku;button.setAttribute('aria-label','编辑 '+sku+' 的图片与资料');card.append(button);
       const remove=document.createElement('button');remove.type='button';remove.className='card-delete';remove.textContent='删除';remove.dataset.deleteSku=sku;remove.setAttribute('aria-label','删除 '+sku);card.append(remove);
-      const moves=document.createElement('div');moves.className='card-order-controls';moves.setAttribute('aria-label','调整卡片顺序');
-      const targets=A.moveTargets(sku);
-      for(const [direction,label,symbol] of [['up','前移','↑'],['down','后移','↓']]){const button=document.createElement('button');button.type='button';button.dataset.moveSku=sku;button.dataset.direction=direction;button.textContent=symbol;button.disabled=!targets[direction];button.setAttribute('aria-label',label+' '+sku);button.title=A.state.sort==='source'?label+'（收藏款式保持置顶）':'选择“手动顺序”后可调整';moves.append(button);}
-      card.append(moves);
     }
   }
   window.addEventListener('archive-render',addCardEditButtons);addCardEditButtons();

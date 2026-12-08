@@ -23,7 +23,12 @@
     try { localStorage.setItem(storageKey, JSON.stringify([...favorites])); }
     catch (_) { toast('浏览器无法保存收藏；本次浏览仍可使用'); }
   }
-  function toggleFavorite(sku) {
+  async function toggleFavorite(sku) {
+    if(window.ARCHIVE_SHARED){
+      try{await window.ARCHIVE_SHARED.setFavorite(sku,!favorites.has(sku));updateDetailFavorite();}
+      catch(error){toast(error.message||'收藏保存失败，请重试');}
+      return;
+    }
     if (favorites.has(sku)) favorites.delete(sku); else favorites.add(sku);
     saveFavorites();
     render();
@@ -50,15 +55,13 @@
     products.sort((a,b)=>Number(favorites.has(b.sku))-Number(favorites.has(a.sku)));
     return products;
   }
-  function moveTargets(sku){
-    if(state.sort!=='source'||state.orderBusy)return {};
-    const products=filteredProducts().filter(p=>favorites.has(p.sku)===favorites.has(sku)),index=products.findIndex(p=>p.sku===sku);
-    return index<0?{}:{up:products[index-1],down:products[index+1]};
-  }
-  async function moveCard(sku,direction){
-    const neighbor=moveTargets(sku)[direction],product=data.products.find(p=>p.sku===sku);if(!neighbor||!product)return;
+  async function moveCard(sku,targetSku,after=false){
+    if(state.sort!=='source'||state.orderBusy||sku===targetSku)return;
+    const neighbor=data.products.find(p=>p.sku===targetSku),product=data.products.find(p=>p.sku===sku);
+    if(!neighbor||!product||favorites.has(sku)!==favorites.has(targetSku))return;
     const order=data.products.filter(p=>p.id!==product.id),target=order.findIndex(p=>p.id===neighbor.id);
-    order.splice(target+(direction==='down'?1:0),0,product);
+    order.splice(target+(after?1:0),0,product);
+    if(order.every((p,i)=>p.id===data.products[i].id))return;
     state.orderBusy=true;render();
     try{
       if(window.ARCHIVE_SHARED)await window.ARCHIVE_SHARED.reorder(order.map(p=>p.id));
@@ -118,8 +121,6 @@
   $('#grid-view').addEventListener('click', () => {state.view='grid'; render();});
   $('#list-view').addEventListener('click', () => {state.view='list'; render();});
   $('#cards').addEventListener('click', e => {
-    const move=e.target.closest('[data-move-sku]');
-    if(move){e.preventDefault();e.stopPropagation();moveCard(move.dataset.moveSku,move.dataset.direction);return;}
     const copyButton=e.target.closest('[data-copy-value]');
     if(copyButton){e.preventDefault();e.stopPropagation();copy(copyButton.dataset.copyValue,copyButton.dataset.copyLabel+'已复制');return;}
     const favorite = e.target.closest('[data-favorite]');
@@ -192,13 +193,13 @@
   });
   function readHash(){if(location.hash.startsWith('#style=')){try{const sku=decodeURIComponent(location.hash.slice(7));if(knownSkus.has(sku))openDetail(sku);}catch(_){}}else if($('#detail').open)$('#detail').close();}
   window.addEventListener('hashchange',readHash);
-  window.addEventListener('storage',e=>{if(e.key!==storageKey)return;try{const saved=JSON.parse(e.newValue||'[]');favorites.clear();if(Array.isArray(saved))for(const sku of saved)if(knownSkus.has(sku))favorites.add(sku);render();updateDetailFavorite();}catch(_){}});
+  window.addEventListener('storage',e=>{if(window.ARCHIVE_SHARED||e.key!==storageKey)return;try{const saved=JSON.parse(e.newValue||'[]');favorites.clear();if(Array.isArray(saved))for(const sku of saved)if(knownSkus.has(sku))favorites.add(sku);render();updateDetailFavorite();}catch(_){}});
   function reindex() {
     knownSkus.clear();searchIndex.clear();categories.splice(0);
     for(const p of data.products){knownSkus.add(p.sku);searchIndex.set(p.sku,normalize([p.sku,p.brand,...p.categories,...p.tags,...p.orders].join(' ')));}
     for(const name of new Set(data.products.flatMap(p=>p.categories)))categories.push({name,count:data.products.filter(p=>p.categories.includes(name)).length});
     data.styleCount=data.products.length;data.imageCount=new Set(data.products.flatMap(p=>p.images)).size;
   }
-  window.ARCHIVE={data,state,render,reindex,openDetail,toast,cycleImage,favorites,saveFavorites,moveTargets,moveCard};
+  window.ARCHIVE={data,state,render,reindex,openDetail,toast,cycleImage,favorites,saveFavorites,moveCard};
   render();readHash();
 })();
