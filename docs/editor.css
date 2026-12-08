@@ -52,3 +52,4 @@
 
 #viewer-image{max-width:none;max-height:none}
 #cloud-sync{border:1px solid currentColor;border-radius:4px;padding:8px 12px;font-size:12px;white-space:nowrap;flex-shrink:0}#cloud-sync:disabled{opacity:.55;cursor:wait}
+.card-open{cursor:pointer}.card-copy{font:inherit;letter-spacing:inherit;color:inherit;text-align:left;line-height:inherit;padding:0;border:0;background:transparent;cursor:copy;user-select:text;-webkit-user-select:text}.card-copy:hover{text-decoration:underline;text-underline-offset:3px}.card-copy:focus-visible{outline:2px solid #819c65;outline-offset:3px;border-radius:2px}.card-updated time{font-variant-numeric:tabular-nums;white-space:nowrap}

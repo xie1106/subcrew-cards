@@ -4,6 +4,10 @@
   const $ = (selector) => document.querySelector(selector);
   const icon = (name) => `<svg aria-hidden="true"><use href="#i-${name}"/></svg>`;
   const escape = (value) => String(value ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const updateDate = value => {
+    const date=new Date(value);
+    return value&&Number.isFinite(date.getTime())?new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit'}).format(date):'未记录';
+  };
   const normalize = (value) => String(value).normalize('NFKC').toLowerCase().replace(/[\s\-_]+/g, '');
   const storageKey = 'subcrew-archive-favorites-v1';
   const knownSkus = new Set(data.products.map(p => p.sku));
@@ -62,7 +66,7 @@
     $('#active-filters').hidden = !filters.length;
     $('#active-filters').innerHTML = filters.join('') + (filters.length > 1 ? '<button class="reset-filters" data-clear="all">清除筛选</button>' : '');
     $('#cards').className = `cards${state.view === 'list' ? ' list' : ''}`;
-    $('#cards').innerHTML = products.map((p,i) => `<article class="card"><button class="card-open" data-sku="${escape(p.sku)}" aria-label="查看 ${escape(p.sku)}，${p.images.length} 张图片"><div class="card-image"><img src="${escape(p.images[0])}" alt="${escape(p.sku)} ${escape(p.categories.join('、'))}" loading="${i < 8 ? 'eager' : 'lazy'}" decoding="async" width="300" height="300">${p.images.length > 1 ? `<span class="image-count">${icon('copy')}${p.images.length} 张图片</span>` : ''}</div><div class="card-info"><div class="card-meta"><span class="category-tag">${escape(p.categories.join(' / ') || '未分类')}</span><span class="brand-name">${escape(p.brand)}</span></div><h3 class="card-sku">${escape(p.sku)}</h3><div class="card-orders"><span>版单号</span><div>${p.orders.length?p.orders.map(order=>`<span>${escape(order)}</span>`).join(''):'<span class="no-order">未填写</span>'}</div></div><div class="card-bottom"><span class="tag-label ${p.tags.length ? '' : 'no-tag'}">${escape(p.tags.join(' · ') || '暂无商品标签')}</span>${icon('arrow')}</div></div></button><button class="favorite-button ${favorites.has(p.sku) ? 'saved' : ''}" data-favorite="${escape(p.sku)}" aria-label="${favorites.has(p.sku) ? '取消收藏' : '收藏'} ${escape(p.sku)}" aria-pressed="${favorites.has(p.sku)}">${icon('heart')}</button></article>`).join('');
+    $('#cards').innerHTML = products.map((p,i) => `<article class="card"><div class="card-open" role="button" tabindex="0" data-sku="${escape(p.sku)}" aria-label="查看 ${escape(p.sku)}，${p.images.length} 张图片"><div class="card-image"><img src="${escape(p.images[0])}" alt="${escape(p.sku)} ${escape(p.categories.join('、'))}" loading="${i < 8 ? 'eager' : 'lazy'}" decoding="async" width="300" height="300">${p.images.length > 1 ? `<span class="image-count">${icon('copy')}${p.images.length} 张图片</span>` : ''}</div><div class="card-info"><div class="card-meta"><span class="category-tag">${escape(p.categories.join(' / ') || '未分类')}</span><span class="brand-name">${escape(p.brand)}</span></div><h3 class="card-sku"><button type="button" class="card-copy" data-copy-value="${escape(p.sku)}" data-copy-label="款号" title="点击复制款号" aria-label="复制款号 ${escape(p.sku)}">${escape(p.sku)}</button></h3><div class="card-orders"><span>版单号</span><div>${p.orders.length?p.orders.map(order=>`<button type="button" class="card-copy" data-copy-value="${escape(order)}" data-copy-label="版单号" title="点击复制版单号" aria-label="复制版单号 ${escape(order)}">${escape(order)}</button>`).join(''):'<span class="no-order">未填写</span>'}</div></div><div class="card-orders card-updated"><span>更新日期</span><div><time>${updateDate(p.updatedAt)}</time></div></div><div class="card-bottom"><span class="tag-label ${p.tags.length ? '' : 'no-tag'}">${escape(p.tags.join(' · ') || '暂无商品标签')}</span>${icon('arrow')}</div></div></div><button class="favorite-button ${favorites.has(p.sku) ? 'saved' : ''}" data-favorite="${escape(p.sku)}" aria-label="${favorites.has(p.sku) ? '取消收藏' : '收藏'} ${escape(p.sku)}" aria-pressed="${favorites.has(p.sku)}">${icon('heart')}</button></article>`).join('');
     $('#empty').hidden = products.length !== 0;
     $('#empty h3').textContent = state.favoritesOnly && !favorites.size ? '还没有收藏的款式' : '没有找到匹配的款式';
     $('#empty p').textContent = state.favoritesOnly && !favorites.size ? '点击卡片右上角的爱心，把常用款式留在这里。' : '试试部分款号，或清除分类与搜索条件。';
@@ -96,6 +100,8 @@
   $('#grid-view').addEventListener('click', () => {state.view='grid'; render();});
   $('#list-view').addEventListener('click', () => {state.view='list'; render();});
   $('#cards').addEventListener('click', e => {
+    const copyButton=e.target.closest('[data-copy-value]');
+    if(copyButton){e.preventDefault();e.stopPropagation();copy(copyButton.dataset.copyValue,copyButton.dataset.copyLabel+'已复制');return;}
     const favorite = e.target.closest('[data-favorite]');
     if(favorite) {const sku=favorite.dataset.favorite;toggleFavorite(sku);document.querySelector(`[data-favorite="${CSS.escape(sku)}"]`)?.focus({preventScroll:true});return;}
     const card=e.target.closest('[data-sku]');
@@ -106,6 +112,9 @@
         window.dispatchEvent(new CustomEvent('archive-card-image'));
       }
     }
+  });
+  $('#cards').addEventListener('keydown',e=>{
+    if(e.target.matches('.card-open')&&(e.key==='Enter'||e.key===' ')){e.preventDefault();e.target.click();}
   });
   function setHash(sku) {
     try {const url=new URL(location.href);url.hash=sku ? 'style='+encodeURIComponent(sku) : '';history.replaceState(null,'',url);} catch (_) { /* file preview may restrict history. */ }
@@ -152,7 +161,7 @@
   $('#detail').addEventListener('click',e=>{if(e.target!==$('#detail'))return;const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();});
   $('#detail').addEventListener('close',()=>{document.body.classList.remove('modal-open');state.current=null;setHash('');if(lastOpener?.isConnected)lastOpener.focus({preventScroll:true});else $('#search').focus({preventScroll:true});});
   async function copy(value,message) {
-    try {if(navigator.clipboard&&window.isSecureContext) await navigator.clipboard.writeText(value);else{const field=document.createElement('textarea');field.value=value;field.style.cssText='position:fixed;opacity:0';($('#detail').open?$('#detail'):document.body).appendChild(field);field.select();const ok=document.execCommand('copy');field.remove();if(!ok)throw new Error('copy');}toast(message);}catch(_){toast('复制未成功，请长按款号或复制浏览器地址');}
+    try {if(navigator.clipboard&&window.isSecureContext) await navigator.clipboard.writeText(value);else{const field=document.createElement('textarea');field.value=value;field.style.cssText='position:fixed;opacity:0';($('#detail').open?$('#detail'):document.body).appendChild(field);field.select();const ok=document.execCommand('copy');field.remove();if(!ok)throw new Error('copy');}toast(message);}catch(_){toast('复制未成功，请长按文字手动复制');}
   }
   $('#copy-sku').addEventListener('click',()=>copy(state.current.sku,'款号已复制'));
   $('#copy-link').addEventListener('click',()=>{if(location.protocol==='file:')return toast('网站发布后即可分享款式链接');copy(location.href,'款式链接已复制');});
