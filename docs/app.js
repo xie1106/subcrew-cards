@@ -48,7 +48,7 @@
   function render() {
     $('#all-count').textContent = data.products.length;
     $('#stat-styles').textContent = data.products.length;
-    $('#stat-images').textContent = new Set(data.products.flatMap(p => p.images)).size;
+    $('#stat-images').textContent = data.products.filter(p => p.images.length > 0).length;
     renderNavigation();
     const products = filteredProducts();
     const title = state.favoritesOnly ? '我的收藏' : (state.category || '全部款式');
@@ -69,7 +69,7 @@
     if(window.ARCHIVE_SHARED&&!data.products.length){
       const loading=!state.sharedStatus||state.sharedStatus==='loading',failed=state.sharedStatus==='error';
       $('#empty h3').textContent=loading?'正在加载共享资料':failed?'共享资料暂时未能加载':'共享资料库还没有卡片';
-      $('#empty p').textContent=loading?'正在获取大家共用的卡片和原图，请稍候。':failed?'连接未成功，不代表资料被删除。请点击上方“重新连接”，或在系统浏览器中打开。':'可以点击顶部上传按钮批量导入图片。';
+      $('#empty p').textContent=loading?'正在获取大家共用的卡片和原图，请稍候。':failed?'正在自动重新加载共享资料，请保持网络连接。':'可以点击顶部上传按钮批量导入图片。';
       $('#stat-styles').textContent=$('#stat-images').textContent=loading||failed?'—':'0';
     }
     $('#library-end').textContent = products.length ? `已显示全部 ${products.length} 个款式` : '';
@@ -84,7 +84,7 @@
   function chooseCategory(category) { state.category=category; state.favoritesOnly=false; render(); }
   $('#all-count').textContent = data.styleCount;
   $('#stat-styles').textContent = data.styleCount;
-  $('#stat-images').textContent = data.imageCount;
+  $('#stat-images').textContent = data.products.filter(p => p.images.length > 0).length;
   $('#search').addEventListener('input', e => {state.query=e.target.value; render();});
   $('#clear-search').addEventListener('click', () => {state.query=''; $('#search').value=''; render(); $('#search').focus();});
   $('#sort').addEventListener('change', e => {state.sort=e.target.value; render();});

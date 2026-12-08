@@ -211,7 +211,7 @@
   // Full-size image viewer uses the original pixel data without resampling it into a thumbnail.
   let zoom=1,fitZoom=1,viewerEpoch=0,drag=null,rotation=0;
   function zoomTo(value){zoom=Math.max(.05,Math.min(8,value));const img=$('#viewer-image');img.style.width=Math.round(img.naturalWidth*zoom)+'px';img.style.height=Math.round(img.naturalHeight*zoom)+'px';img.style.transform=`rotate(${rotation}deg)`;}
-  function fitViewer(){const img=$('#viewer-image'),box=$('#image-viewer');if(!img.naturalWidth)return;const turned=rotation%180!==0,w=turned?img.naturalHeight:img.naturalWidth,h=turned?img.naturalWidth:img.naturalHeight;fitZoom=Math.min((box.clientWidth-16)/w,(box.clientHeight-16)/h);zoomTo(fitZoom);}
+  function fitViewer(){const img=$('#viewer-image'),box=$('#image-viewer');if(!img.naturalWidth)return;rotation=box.classList.contains('full-landscape')&&box.clientHeight>box.clientWidth?90:0;const turned=rotation%180!==0,w=turned?img.naturalHeight:img.naturalWidth,h=turned?img.naturalWidth:img.naturalHeight;fitZoom=Math.min((box.clientWidth-16)/w,(box.clientHeight-16)/h);zoomTo(fitZoom);}
   async function viewerImage(){
     if(!A.state.current)return;
     const epoch=++viewerEpoch,p=A.state.current;const src=p.images[A.state.imageIndex];
@@ -221,14 +221,17 @@
   }
   function openViewer(){if(!A.state.current)return;$('#image-viewer').showModal();viewerImage();}
   $('#detail-image').addEventListener('click',openViewer);$('.image-note').addEventListener('click',openViewer);
-  $('#viewer-landscape').addEventListener('click',async()=>{
-    try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();}catch{}
-    try{await screen.orientation.lock('landscape');}catch{}
-    $('#image-viewer').classList.add('full-landscape');
+  $('#viewer-landscape').addEventListener('click',()=>{
+    const enabled=$('#image-viewer').classList.toggle('full-landscape');
+    $('#viewer-landscape').textContent=enabled?'恢复竖屏':'横屏查看';
+    $('#viewer-landscape').setAttribute('aria-label',enabled?'恢复竖屏':'横屏查看');
+    $('#viewer-landscape').setAttribute('aria-pressed',String(enabled));
     fitViewer();
+    // Rotate immediately even when mobile browsers do not support fullscreen or orientation locking.
+    if(enabled){try{if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});}catch{}}
   });
   $('#image-viewer').addEventListener('click',e=>{if(e.target.id==='viewer-landscape')return;$('#image-viewer').close();});
-  $('#image-viewer').addEventListener('close',()=>{try{screen.orientation.unlock();}catch{}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('#image-viewer').classList.remove('full-landscape');});
+  $('#image-viewer').addEventListener('close',()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('#image-viewer').classList.remove('full-landscape');$('#viewer-landscape').textContent='横屏查看';$('#viewer-landscape').setAttribute('aria-label','横屏查看');$('#viewer-landscape').setAttribute('aria-pressed','false');});
   window.addEventListener('resize',()=>{if($('#image-viewer').open)fitViewer();});
   $('#viewer-image').addEventListener('dblclick',()=>zoomTo(zoom<1?Math.max(1,fitZoom*2):fitZoom));
   let touchDistance=0,touchZoom=1,touchStart=0;
@@ -239,7 +242,7 @@
     const img=$('#detail-image');img.onload=()=>{$('.image-note').textContent=`原图 ${img.naturalWidth} × ${img.naturalHeight} · 点击放大 / 查看原图${Math.max(img.naturalWidth,img.naturalHeight)<800?' · 可替换高清图':''}`;};
     if($('#image-viewer').open)viewerImage();
   });
-  document.addEventListener('keydown',e=>{if($('#image-viewer').open){if(e.key==='Escape')$('#image-viewer').close();else if(e.key==='ArrowRight')A.cycleImage(1);else if(e.key==='ArrowLeft')A.cycleImage(-1);}});
+  document.addEventListener('keydown',e=>{if($('#image-viewer').open){if(e.key==='Escape'){e.preventDefault();$('#image-viewer').close();}else if(e.key==='ArrowRight')A.cycleImage(1);else if(e.key==='ArrowLeft')A.cycleImage(-1);}});
   // An exported HTML contains the edited catalog, original image bytes and OCR engine.
   async function srcData(src){if(src.startsWith('data:'))return src;const r=await fetch(new URL(src,location.href));if(!r.ok)throw Error('图片读取失败');return fileData(await r.blob());}
   $('#export-html')?.addEventListener('click',async()=>{
@@ -273,3 +276,4 @@
     }catch(e){A.toast('导出失败：'+e.message);}finally{button.disabled=false;}
   });
 })();
+

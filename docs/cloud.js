@@ -16,8 +16,8 @@
       return await Promise.race([(async()=>{
         const response=await fetch(origin+'/api/'+path,{...options,cache:'no-store',signal:controller.signal});
         const value=await response.json();if(!response.ok)throw Error(value.error||'共享资料库暂时不可用');return value;
-      })(),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('共享资料连接超时，请点击重试。'));},timeout);})]);
-    }catch(error){if(error.name==='TypeError'||error.name==='AbortError')throw Error('无法连接共享资料，请点击重试，或在系统浏览器中打开。');throw error;}
+      })(),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('共享资料连接超时，正在自动重试…'));},timeout);})]);
+    }catch(error){if(error.name==='TypeError'||error.name==='AbortError')throw Error('共享资料暂时无法连接，正在自动重试…');throw error;}
     finally{clearTimeout(timer);}
   }
   function request(path,options={}){return fetchJSON(base,path,options,options.method?120000:10000);}
@@ -106,7 +106,7 @@
   document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){connect();refresh();}});
   window.addEventListener('online',()=>{connect();refresh();});
   window.ARCHIVE_SHARED={
-    async load(A){archive=A;if(!pollTimer)pollTimer=setInterval(()=>{if(document.visibilityState==='visible'){refresh().then(connect);}},15000);document.querySelector('#cloud-retry')?.addEventListener('click',()=>refresh().then(connect));await refresh();},
+    async load(A){archive=A;if(!pollTimer)pollTimer=setInterval(()=>{if(document.visibilityState==='visible'){refresh().then(connect);}},5000);await refresh();connect();},
     connect,persistMany,remove,
     async persistCatalog(){throw Error('请使用卡片上的删除按钮修改共享资料库');}
   };

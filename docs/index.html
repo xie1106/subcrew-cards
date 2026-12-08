@@ -10,14 +10,14 @@
   <title>加工设计制单</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="editor.css?v=20261208-viewer4">
-  <script defer src="cloud.js?v=20261208-viewer4"></script>
+  <link rel="stylesheet" href="editor.css?v=20261208-auto6">
+  <script defer src="cloud.js?v=20261208-auto6"></script>
   <script defer src="data.js"></script>
-  <script defer src="app.js?v=20261208-viewer4"></script>
+  <script defer src="app.js?v=20261208-auto6"></script>
   <script defer src="vendor/tesseract.min.js"></script>
   <script defer src="ocr.js"></script>
-  <script defer src="editor.js?v=20261208-viewer4"></script>
-  <script defer src="batch.js?v=20261208-viewer4"></script>
+  <script defer src="editor.js?v=20261208-auto6"></script>
+  <script defer src="batch.js?v=20261208-auto6"></script>
   <script defer src="delete.js"></script>
 </head>
 <body>
@@ -36,7 +36,7 @@
     <a class="site-title" href="./">加工设计制单</a>
     <button id="top-favorites" class="top-favorites"><svg><use href="#i-heart"/></svg><span>我的收藏</span><b id="favorite-count">0</b></button>
   </header>
-  <div id="cloud-banner" class="cloud-banner" role="status"><span id="cloud-message">正在连接共享资料库…</span><button type="button" id="cloud-retry">重新连接</button></div>
+  <div id="cloud-banner" class="cloud-banner" role="status"><span id="cloud-message">正在加载共享资料库…</span></div>
   <div class="workspace">
     <aside class="sidebar" aria-label="款式分类">
       <div class="side-heading">资料浏览 <span>LIBRARY</span></div>
@@ -48,7 +48,7 @@
     <main>
       <section class="catalog-heading" aria-label="资料概况">
         <h1>款式资料</h1>
-        <div class="stats"><div><strong id="stat-styles">—</strong><span>收录款式</span></div><i></i><div><strong id="stat-images">—</strong><span>归档图片</span></div></div>
+        <div class="stats"><div><strong id="stat-styles">—</strong><span>收录款式</span></div><i></i><div title="每张卡片的封面计为一张归档图片，卡片内其他图片继续保留"><strong id="stat-images">—</strong><span>归档图片</span></div></div>
       </section>
       <section class="search-section" aria-label="搜索款式">
         <div class="search-actions-row">
@@ -115,3 +115,5 @@
   <noscript><p class="noscript">请启用浏览器 JavaScript 后使用款号搜索。</p></noscript>
 </body>
 </html>
+
+
