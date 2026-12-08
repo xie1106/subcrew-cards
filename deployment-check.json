@@ -1,20 +1,5 @@
 {
-  "at": "2026-12-08T09:45:23.239Z",
-  "import": {
-    "imported": 135,
-    "images": 205,
-    "revision": 1
-  },
-  "catalog": {
-    "status": 200,
-    "cors": "https://xie1106.github.io",
-    "cards": 135,
-    "images": 205,
-    "revision": 1
-  },
-  "media": {
-    "status": 200,
-    "bytes": 27102
-  },
-  "passed": true
+  "at": "2026-12-08T09:48:23.219Z",
+  "error": "The RPC receiver does not implement the method \"initializeOriginal\".",
+  "passed": false
 }
