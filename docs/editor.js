@@ -229,9 +229,22 @@
     A.toast(window.ARCHIVE_SHARED?'已保存到共享资料库；其他设备请点击“同步资料”更新':saved?'已保存图片与资料；可导出 HTML 保存完整版本':'已应用修改；浏览器未能持久保存，请立即导出 HTML');
   });
   // Full-size image viewer uses the original pixel data without resampling it into a thumbnail.
-  let zoom=1,fitZoom=1,viewerEpoch=0,drag=null,rotation=0;
-  function zoomTo(value){zoom=Math.max(.05,Math.min(8,value));const img=$('#viewer-image');img.style.width=Math.round(img.naturalWidth*zoom)+'px';img.style.height=Math.round(img.naturalHeight*zoom)+'px';img.style.transform=`rotate(${rotation}deg)`;}
-  function fitViewer(){const img=$('#viewer-image'),box=$('#image-viewer');if(!img.naturalWidth)return;rotation=box.classList.contains('full-landscape')&&box.clientHeight>box.clientWidth?90:0;const turned=rotation%180!==0,w=turned?img.naturalHeight:img.naturalWidth,h=turned?img.naturalWidth:img.naturalHeight;fitZoom=Math.min((box.clientWidth-16)/w,(box.clientHeight-16)/h);zoomTo(fitZoom);}
+  let zoom=1,fitZoom=1,viewerEpoch=0,rotation=0,panX=0,panY=0,gesture=null,touchMoved=false,suppressClick=false;
+  const pointers=new Map();
+  function paintViewer(){
+    const img=$('#viewer-image'),box=$('#image-viewer'),turned=rotation%180!==0;
+    const maxX=Math.max(0,((turned?img.naturalHeight:img.naturalWidth)*zoom-box.clientWidth)/2),maxY=Math.max(0,((turned?img.naturalWidth:img.naturalHeight)*zoom-box.clientHeight)/2);
+    panX=Math.max(-maxX,Math.min(maxX,panX));panY=Math.max(-maxY,Math.min(maxY,panY));
+    img.style.width=img.naturalWidth*zoom+'px';img.style.height=img.naturalHeight*zoom+'px';
+    img.style.transform=`translate(${panX}px, ${panY}px) rotate(${rotation}deg)`;
+    img.style.cursor=zoom>fitZoom*1.01?'grab':'zoom-in';
+  }
+  function zoomTo(value,clientX,clientY){
+    const box=$('#image-viewer').getBoundingClientRect(),x=(clientX??box.left+box.width/2)-box.left-box.width/2,y=(clientY??box.top+box.height/2)-box.top-box.height/2;
+    const next=Math.max(fitZoom,Math.min(Math.max(8,fitZoom*8),value)),ratio=next/zoom;
+    panX=x-(x-panX)*ratio;panY=y-(y-panY)*ratio;zoom=next;paintViewer();
+  }
+  function fitViewer(){const img=$('#viewer-image'),box=$('#image-viewer');if(!img.naturalWidth)return;rotation=box.classList.contains('full-landscape')&&box.clientHeight>box.clientWidth?90:0;const turned=rotation%180!==0,w=turned?img.naturalHeight:img.naturalWidth,h=turned?img.naturalWidth:img.naturalHeight;fitZoom=Math.min((box.clientWidth-16)/w,(box.clientHeight-16)/h);panX=panY=0;zoom=fitZoom;paintViewer();}
   async function viewerImage(){
     if(!A.state.current)return;
     const epoch=++viewerEpoch,p=A.state.current;const src=p.images[A.state.imageIndex];
@@ -239,7 +252,7 @@
     try{await img.decode();}catch(_){return;}if(epoch!==viewerEpoch)return;
     rotation=0;fitViewer();
   }
-  function openViewer(){if(!A.state.current)return;touchMoved=false;$('#image-viewer').showModal();viewerImage();}
+  function openViewer(){if(!A.state.current)return;touchMoved=suppressClick=false;pointers.clear();gesture=null;$('#image-viewer').showModal();viewerImage();}
   window.addEventListener('archive-card-image',openViewer);
   $('#detail-image').addEventListener('click',openViewer);$('.image-note').addEventListener('click',openViewer);
   $('#viewer-landscape').addEventListener('click',()=>{
@@ -251,13 +264,45 @@
     // Rotate immediately even when mobile browsers do not support fullscreen or orientation locking.
     if(enabled){try{if(!document.fullscreenElement)document.documentElement.requestFullscreen().catch(()=>{});}catch{}}
   });
-  $('#image-viewer').addEventListener('click',e=>{if(e.target.id==='viewer-landscape'||touchMoved)return;$('#image-viewer').close();});
+  $('#image-viewer').addEventListener('click',e=>{if(e.target.id==='viewer-landscape')return;if(touchMoved||suppressClick){e.preventDefault();suppressClick=false;return;}$('#image-viewer').close();});
   $('#image-viewer').addEventListener('close',()=>{if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('#image-viewer').classList.remove('full-landscape');$('#viewer-landscape').textContent='横屏查看';$('#viewer-landscape').setAttribute('aria-label','横屏查看');$('#viewer-landscape').setAttribute('aria-pressed','false');if(A.state.viewerOnly){A.state.viewerOnly=false;$('#detail').close();}});
   window.addEventListener('resize',()=>{if($('#image-viewer').open)fitViewer();});
-  $('#viewer-image').addEventListener('dblclick',()=>zoomTo(zoom<1?Math.max(1,fitZoom*2):fitZoom));
-  let touchDistance=0,touchZoom=1,touchMoved=false,touchX=0,touchY=0;
-  $('#viewer-image').addEventListener('touchstart',e=>{if(e.touches.length===2){touchMoved=true;touchDistance=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);touchZoom=zoom;}else if(e.touches.length===1){touchMoved=false;touchX=e.touches[0].clientX;touchY=e.touches[0].clientY;}},{passive:true});
-  $('#viewer-image').addEventListener('touchmove',e=>{if(e.touches.length===2){touchMoved=true;e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoomTo(touchZoom*d/Math.max(touchDistance,1));}else if(e.touches.length===1&&Math.hypot(e.touches[0].clientX-touchX,e.touches[0].clientY-touchY)>10)touchMoved=true;},{passive:false});
+  function beginGesture(){
+    const points=[...pointers.values()];if(!points.length){gesture=null;return;}
+    const [a,b]=points,x=b?(a.x+b.x)/2:a.x,y=b?(a.y+b.y)/2:a.y;
+    gesture={x,y,zoom,panX,panY,distance:b?Math.hypot(a.x-b.x,a.y-b.y):0};
+  }
+  $('#image-viewer').addEventListener('pointerdown',e=>{
+    if(e.target.id==='viewer-landscape'||(e.pointerType==='mouse'&&e.button!==0))return;
+    if(!pointers.size)touchMoved=suppressClick=false;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});$('#image-viewer').setPointerCapture(e.pointerId);
+    if(pointers.size>1)touchMoved=true;beginGesture();
+  });
+  $('#image-viewer').addEventListener('pointermove',e=>{
+    if(!pointers.has(e.pointerId)||!gesture)return;
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const [a,b]=[...pointers.values()],x=b?(a.x+b.x)/2:a.x,y=b?(a.y+b.y)/2:a.y;
+    if(b){
+      touchMoved=true;
+      const box=$('#image-viewer').getBoundingClientRect(),distance=Math.hypot(a.x-b.x,a.y-b.y);
+      const next=Math.max(fitZoom,Math.min(Math.max(8,fitZoom*8),gesture.zoom*distance/Math.max(gesture.distance,1))),ratio=next/gesture.zoom;
+      panX=x-box.left-box.width/2-(gesture.x-box.left-box.width/2-gesture.panX)*ratio;
+      panY=y-box.top-box.height/2-(gesture.y-box.top-box.height/2-gesture.panY)*ratio;zoom=next;
+    }else{
+      const dx=x-gesture.x,dy=y-gesture.y;
+      if(Math.hypot(dx,dy)>6)touchMoved=true;
+      if(touchMoved){panX=gesture.panX+dx;panY=gesture.panY+dy;}
+    }
+    if(touchMoved){e.preventDefault();paintViewer();}
+  });
+  function endPointer(e){if(!pointers.has(e.pointerId))return;if(touchMoved||e.type==='pointercancel')suppressClick=true;pointers.delete(e.pointerId);beginGesture();}
+  $('#image-viewer').addEventListener('pointerup',endPointer);
+  $('#image-viewer').addEventListener('pointercancel',endPointer);
+  $('#image-viewer').addEventListener('touchend',e=>{
+    if(e.target.id==='viewer-landscape'){e.preventDefault();$('#viewer-landscape').click();return;}
+    if(!e.touches.length&&!touchMoved&&!suppressClick){e.preventDefault();$('#image-viewer').close();}
+  },{passive:false});
+  $('#image-viewer').addEventListener('wheel',e=>{if(e.target.id==='viewer-landscape')return;e.preventDefault();zoomTo(zoom*Math.exp(-e.deltaY*.002),e.clientX,e.clientY);},{passive:false});
   window.addEventListener('archive-image-change',()=>{
     const img=$('#detail-image');img.onload=()=>{$('.image-note').textContent=`原图 ${img.naturalWidth} × ${img.naturalHeight} · 点击放大 / 查看原图${Math.max(img.naturalWidth,img.naturalHeight)<800?' · 可替换高清图':''}`;};
     if($('#image-viewer').open)viewerImage();

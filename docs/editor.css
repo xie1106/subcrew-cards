@@ -53,3 +53,63 @@
 #viewer-image{max-width:none;max-height:none}
 #cloud-sync{border:1px solid currentColor;border-radius:4px;padding:8px 12px;font-size:12px;white-space:nowrap;flex-shrink:0}#cloud-sync:disabled{opacity:.55;cursor:wait}
 .card-open{cursor:pointer}.card-copy{font:inherit;letter-spacing:inherit;color:inherit;text-align:left;line-height:inherit;padding:0;border:0;background:transparent;cursor:copy;user-select:text;-webkit-user-select:text}.card-copy:hover{text-decoration:underline;text-underline-offset:3px}.card-copy:focus-visible{outline:2px solid #819c65;outline-offset:3px;border-radius:2px}.card-updated time{font-variant-numeric:tabular-nums;white-space:nowrap}
+
+/* Keep the library controls visible while browsing cards. */
+.library-header{position:sticky;top:0;z-index:8;background:#f5f5f1;border-bottom:1px solid #dce2d4;box-shadow:0 3px 12px #273a0c08;max-height:50dvh;overflow:auto;scrollbar-width:thin}
+.library-header .topbar{height:44px;padding:0 28px}
+.library-header .site-title{font-size:18px}
+.library-header .cloud-banner{padding:5px 28px;font-size:11px;gap:10px}
+.library-header #cloud-sync{padding:6px 11px;min-height:30px;font-size:11px}
+.library-controls{max-width:1800px;margin:auto;padding:10px 44px 0 268px}
+.library-controls .catalog-heading{margin-bottom:8px;align-items:center}
+.library-controls .catalog-heading h1{font-size:18px}
+.library-controls .stats{gap:14px;margin:0;padding:0}
+.library-controls .stats>div{flex-direction:row;gap:5px;align-items:baseline}
+.library-controls .stats strong{font-size:18px}
+.library-controls .stats i{height:16px}
+.library-controls .stats span{font-size:9px}
+.library-controls .search-section{margin:0}
+.library-controls .search-box{height:38px;padding:0 12px;gap:8px}
+.library-controls .search-hint{display:none}
+.library-controls .library-actions button{min-height:38px;padding:7px 12px;font-size:12px}
+.library-controls .toolbar{margin:6px 0;min-height:30px}
+.library-controls .active-filters{margin:0 0 7px}
+.workspace main{padding-top:12px}
+.card{scroll-margin-top:320px}
+@media(max-width:1200px){.library-controls{padding-left:223px;padding-right:28px}}
+@media(max-width:850px){
+ .library-controls{padding:8px 18px 0}
+ .library-header .topbar{padding:0 18px;height:40px}
+ .library-header .cloud-banner{padding:4px 18px;font-size:10px;line-height:1.5}
+ .library-header .site-title{font-size:17px}
+ .library-controls .mobile-categories{margin:6px 0 0;padding:0 0 3px;gap:6px;scrollbar-width:none}
+ .library-controls .mobile-categories button{padding:6px 11px;min-height:32px;font-size:11px}
+ .library-controls .catalog-heading h1{font-size:16px}
+ .library-controls .stats{gap:9px}
+ .library-controls .stats strong{font-size:17px}
+ .library-controls .catalog-heading{margin-bottom:6px}
+ .library-controls .toolbar{margin:3px 0}
+ .library-controls .result-label h2{font-size:12px}
+ .library-controls .view-tools select{font-size:10px;padding-top:5px;padding-bottom:5px}
+ .workspace main{padding-top:10px}
+}
+@media(max-width:680px){
+ .library-controls{padding:7px 12px 0}
+ .library-header .topbar,.library-header .cloud-banner{padding-left:12px;padding-right:12px}
+ .library-header .cloud-banner{gap:8px}
+ .library-controls .search-actions-row{gap:6px}
+ .library-controls .search-box{height:38px}
+ .library-controls .search-box input{font-size:16px}
+ .library-controls .library-actions{gap:7px}
+ .library-controls .library-actions button{min-height:32px;padding:5px 10px;font-size:11px;gap:6px}
+ .library-controls .library-actions #add-card>span{font-size:17px}
+ .library-controls .stats span{font-size:8px}
+ .library-controls .stats strong{font-size:16px}
+ .library-controls .stats>div{gap:3px}
+ .library-controls .view-tools .tool-divider{margin:0 2px}
+ .library-controls .view-tools .icon-button{width:27px;height:27px}
+ .library-controls .active-filters{margin-bottom:5px}
+ .library-controls .filter-pill{padding:3px 6px}
+}
+
+#image-viewer[open]{touch-action:none}#viewer-image{transform-origin:center;will-change:transform;width:auto;height:auto}

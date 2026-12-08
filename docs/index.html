@@ -10,14 +10,14 @@
   <title>加工设计制单</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="editor.css?v=20261208-copy9">
-  <script defer src="cloud.js?v=20261208-copy9"></script>
+  <link rel="stylesheet" href="editor.css?v=20261208-pan11">
+  <script defer src="cloud.js?v=20261208-pan11"></script>
   <script defer src="data.js"></script>
-  <script defer src="app.js?v=20261208-copy9"></script>
+  <script defer src="app.js?v=20261208-pan11"></script>
   <script defer src="vendor/tesseract.min.js"></script>
-  <script defer src="ocr.js?v=20261208-copy9"></script>
-  <script defer src="editor.js?v=20261208-copy9"></script>
-  <script defer src="batch.js?v=20261208-copy9"></script>
+  <script defer src="ocr.js?v=20261208-pan11"></script>
+  <script defer src="editor.js?v=20261208-pan11"></script>
+  <script defer src="batch.js?v=20261208-pan11"></script>
   <script defer src="delete.js"></script>
 </head>
 <body>
@@ -32,20 +32,13 @@
     <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V3H3v13h5"/></symbol>
     <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8M9 12h6"/></symbol>
   </defs></svg>
+  <div class="library-header">
   <header class="topbar">
     <a class="site-title" href="./">加工设计制单</a>
     <button id="top-favorites" class="top-favorites"><svg><use href="#i-heart"/></svg><span>我的收藏</span><b id="favorite-count">0</b></button>
   </header>
   <div id="cloud-banner" class="cloud-banner" role="status"><span id="cloud-message">正在加载共享资料库…</span><button type="button" id="cloud-sync">同步资料</button></div>
-  <div class="workspace">
-    <aside class="sidebar" aria-label="款式分类">
-      <div class="side-heading">资料浏览 <span>LIBRARY</span></div>
-      <button id="all-styles" class="side-all active"><svg><use href="#i-grid"/></svg><span>全部款式</span><b id="all-count"></b></button>
-      <div class="category-heading">款式分类</div>
-      <nav id="categories" class="category-list"></nav>
-      <div class="sidebar-note"><span class="status-dot"></span>资料已整理归档<p>来源：sub.xlsx<br>更新于 2026.12.08</p></div>
-    </aside>
-    <main>
+  <div class="library-controls">
       <section class="catalog-heading" aria-label="资料概况">
         <h1>款式资料</h1>
         <div class="stats"><div><strong id="stat-styles">—</strong><span>收录款式</span></div><i></i><div title="每张卡片的封面计为一张归档图片，卡片内其他图片继续保留"><strong id="stat-images">—</strong><span>归档图片</span></div></div>
@@ -58,9 +51,20 @@
         <div class="search-hint"><span>支持完整款号或部分数字，也可搜索版单号、商品标签</span><span id="source-note">原表重复记录已合并</span></div>
       </section>
       <div id="mobile-categories" class="mobile-categories" aria-label="款式分类"></div>
-      <section class="library" aria-label="搜索结果">
         <div class="toolbar"><div class="result-label"><h2 id="view-title">全部款式</h2><span id="result-count" role="status" aria-live="polite"></span></div><div class="view-tools"><label class="sr-only" for="sort">排序方式</label><select id="sort"><option value="source">默认排序</option><option value="asc">款号 A → Z</option><option value="desc">款号 Z → A</option><option value="images">图片数量优先</option></select><span class="tool-divider"></span><button id="grid-view" class="icon-button selected" aria-label="网格视图" aria-pressed="true"><svg><use href="#i-grid"/></svg></button><button id="list-view" class="icon-button" aria-label="列表视图" aria-pressed="false"><svg><use href="#i-list"/></svg></button></div></div>
         <div id="active-filters" class="active-filters" hidden></div>
+  </div>
+  </div>
+  <div class="workspace">
+    <aside class="sidebar" aria-label="款式分类">
+      <div class="side-heading">资料浏览 <span>LIBRARY</span></div>
+      <button id="all-styles" class="side-all active"><svg><use href="#i-grid"/></svg><span>全部款式</span><b id="all-count"></b></button>
+      <div class="category-heading">款式分类</div>
+      <nav id="categories" class="category-list"></nav>
+      <div class="sidebar-note"><span class="status-dot"></span>资料已整理归档<p>来源：sub.xlsx<br>更新于 2026.12.08</p></div>
+    </aside>
+    <main>
+      <section class="library" aria-label="搜索结果">
         <div id="cards" class="cards"></div>
         <div id="empty" class="empty" hidden><svg><use href="#i-search"/></svg><h3>没有找到匹配的款式</h3><p>试试部分款号，或清除分类与搜索条件。</p><button id="reset" class="primary-button">查看全部款式</button></div>
         <div class="library-end" id="library-end"></div>
@@ -115,6 +119,7 @@
   <noscript><p class="noscript">请启用浏览器 JavaScript 后使用款号搜索。</p></noscript>
 </body>
 </html>
+
 
 
 
