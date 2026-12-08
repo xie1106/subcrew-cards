@@ -69,7 +69,7 @@
     if(window.ARCHIVE_SHARED&&!data.products.length){
       const loading=!state.sharedStatus||state.sharedStatus==='loading',failed=state.sharedStatus==='error';
       $('#empty h3').textContent=loading?'正在加载共享资料':failed?'共享资料暂时未能加载':'共享资料库还没有卡片';
-      $('#empty p').textContent=loading?'正在获取大家共用的卡片和原图，请稍候。':failed?'正在自动重新加载共享资料，请保持网络连接。':'可以点击顶部上传按钮批量导入图片。';
+      $('#empty p').textContent=loading?'正在获取大家共用的卡片和原图，请稍候。':failed?'请检查网络，然后点击“同步资料”重新加载。':'可以点击顶部上传按钮批量导入图片。';
       $('#stat-styles').textContent=$('#stat-images').textContent=loading||failed?'—':'0';
     }
     $('#library-end').textContent = products.length ? `已显示全部 ${products.length} 个款式` : '';

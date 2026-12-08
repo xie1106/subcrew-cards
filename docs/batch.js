@@ -13,10 +13,11 @@
     return new Promise(resolve=>{dialog.addEventListener('close',()=>resolve(dialog.returnValue==='confirm'),{once:true});dialog.returnValue='cancel';dialog.showModal();});
   }
   function showError(message){$('#batch-error').textContent=message;$('#batch-error').hidden=!message;}
-  function existing(sku){return A.data.products.find(p=>clean(p.sku)===clean(sku));}
+  function existing(sku,order=''){return T.findExisting(sku,split(order));}
+  function targetSku(row){return existing(row.sku,row.order)?.sku||clean(row.sku);}
   function validSku(sku){return sku&&sku.length<=100&&!/[\x00-\x1f<>]/.test(sku);}
   function summary(){
-    const active=rows.filter(r=>r.include&&r.src&&!r.readError),groups=new Set(active.map(r=>clean(r.sku)).filter(Boolean));
+    const active=rows.filter(r=>r.include&&r.src&&!r.readError),groups=new Set(active.map(targetSku).filter(Boolean));
     const missing=active.filter(r=>!validSku(clean(r.sku))).length;
     const working=rows.filter(r=>r.phase==='queued'||r.phase==='recognizing'||r.phase==='reading').length;
     const complete=rows.length-working;
@@ -27,7 +28,7 @@
     $('#save-batch').disabled=saving||loading>0||working>0||!active.length||missing>0;
     $('#batch-files').disabled=saving;
     for(const button of [$('#close-batch'),$('#cancel-batch')])button.disabled=saving;
-    for(const r of rows){const target=document.querySelector(`[data-batch-row="${r.id}"] .batch-target`);if(target){const sku=clean(r.sku);target.textContent=sku?(existing(sku)?'重复款号 · 保存前确认覆盖':`新款号${active.filter(a=>clean(a.sku)===sku).length>1?' · 同款图片合并':''}`):'请填写款号';}}
+    for(const r of rows){const target=document.querySelector(`[data-batch-row="${r.id}"] .batch-target`);if(target){const sku=clean(r.sku),match=existing(sku,r.order);target.textContent=sku?(match?`已有款号 ${match.sku} · 保存前确认覆盖${clean(match.sku)!==sku?'（款号后缀不同，版单号相同）':''}`:`新款号${active.filter(a=>targetSku(a)===targetSku(r)).length>1?' · 同款图片合并':''}`):'请填写款号';}}
   }
   function rowStatus(row,message,busy=false){row.message=message;const label=document.querySelector(`[data-batch-row="${row.id}"] .batch-row-status`);if(label){label.textContent=message;label.classList.toggle('busy',busy);}summary();}
   function renderRow(row){
@@ -120,7 +121,7 @@
     const invalid=selected.find(r=>!validSku(clean(r.sku)));if(invalid){showError('请为每张勾选的图片填写有效款号。');return;}
     const groups=new Map();let appended=0,created=0;
     for(const row of selected){
-      const sku=clean(row.sku);let p=groups.get(sku);
+      const sku=targetSku(row);let p=groups.get(sku);
       if(!p){const old=existing(sku);p={id:old?.id||'user-'+crypto.randomUUID(),revision:old?.revision||0,sku,brand:row.brand.trim()||'SUBCREW',categories:[],tags:[],orders:[],images:[],variants:[],sourceRows:[]};if(old)appended++;else created++;groups.set(sku,p);}
       if(row.brand.trim())p.brand=row.brand.trim();
       p.categories=merge(p.categories,split(row.category));p.tags=merge(p.tags,split(row.tags));p.orders=merge(p.orders,split(row.order));
@@ -129,7 +130,7 @@
       if(!p.variants.some(v=>JSON.stringify(v)===JSON.stringify(variant)))p.variants.push(variant);
       p.updatedAt=Date.now();
     }
-    confirming=true;let accepted;try{accepted=await confirmOverwrite([...groups.keys()].filter(sku=>existing(sku)));}finally{confirming=false;}if(!accepted)return;
+    confirming=true;let accepted;try{accepted=await confirmOverwrite([...groups.keys()].filter(sku=>existing(sku)).map(sku=>{const inputs=[...new Set(selected.filter(r=>targetSku(r)===sku).map(r=>clean(r.sku)))];return inputs.every(s=>s===sku)?sku:`${inputs.join('、')} → ${sku}`;}));}finally{confirming=false;}if(!accepted)return;
     saving=true;$('#batch-dialog').classList.add('batch-saving');$('#save-batch').textContent='正在批量保存原图…';summary();showError('');
     let persisted=false;
     try{

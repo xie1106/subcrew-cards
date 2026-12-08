@@ -1,7 +1,9 @@
 (() => {
   'use strict';
   if(!document.querySelector('meta[name="archive-shared"]'))return;
-  let archive,revision=-1,socket,retryTimer,pollTimer,refreshJob,saving=0,loaded=false,connection='loading';
+  let archive,revision=-1,refreshJob,saving=0,loaded=false,connection='loading';
+  const readyMessage='共享资料库 · 已加载 · 需要更新时请点“同步资料”';
+  function syncButton(busy){const button=document.querySelector('#cloud-sync');if(button){button.disabled=busy;button.textContent=busy?'正在同步…':'同步资料';}}
   const backend=location.hostname==='xie1106.github.io'?document.querySelector('meta[name="archive-api"]')?.content:null;
   const origins=backend?backend.split(',').map(url=>new URL(url.trim()).origin):[location.origin];
   let base=origins[0];
@@ -16,8 +18,8 @@
       return await Promise.race([(async()=>{
         const response=await fetch(origin+'/api/'+path,{...options,cache:'no-store',signal:controller.signal});
         const value=await response.json();if(!response.ok)throw Error(value.error||'共享资料库暂时不可用');return value;
-      })(),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('共享资料连接超时，正在自动重试…'));},timeout);})]);
-    }catch(error){if(error.name==='TypeError'||error.name==='AbortError')throw Error('共享资料暂时无法连接，正在自动重试…');throw error;}
+      })(),new Promise((_,reject)=>{timer=setTimeout(()=>{controller.abort();reject(Error('共享资料连接超时，请点击“同步资料”重试。'));},timeout);})]);
+    }catch(error){if(error.name==='TypeError'||error.name==='AbortError')throw Error('共享资料暂时无法连接，请点击“同步资料”重试。');throw error;}
     finally{clearTimeout(timer);}
   }
   function request(path,options={}){return fetchJSON(base,path,options,options.method?120000:10000);}
@@ -39,31 +41,21 @@
     for(const sku of A.favorites)if(!snapshot.products.some(p=>p.sku===sku))A.favorites.delete(sku);
     A.saveFavorites();A.reindex();A.render();
     if(oldCurrent){const current=snapshot.products.find(p=>p.id===oldCurrent);if(current){A.state.imageIndex=Math.min(A.state.imageIndex,current.images.length-1);A.openDetail(current.sku);}else{for(const id of ['detail','image-viewer'])document.querySelector('#'+id)?.close();A.state.current=null;}}
-    status('共享资料库 · 所有人使用同一套资料 · 已连接');
+    status(readyMessage);
     document.querySelector('#cards')?.setAttribute('aria-busy','false');
   }
   async function refresh(){
     if(saving)return;
     if(refreshJob)return refreshJob;
-    if(!loaded){state('loading');status('正在连接共享资料库…');}
+    syncButton(true);
+    if(!loaded)state('loading');
+    status('正在同步共享资料…');
     refreshJob=(loaded?request('catalog').then(snapshot=>({origin:base,snapshot})).catch(discover):discover()).then(({origin,snapshot})=>{
-      const changed=base!==origin;base=origin;apply(snapshot);
-      if(changed&&socket){socket.onclose=null;socket.close();socket=null;connect();}
-    }).catch(e=>{state('error');status(e.message,true);}).finally(()=>refreshJob=null);
+      const changed=base!==origin;base=origin;
+      if(!changed&&loaded&&snapshot.revision===revision&&connection==='ready'){status(readyMessage);return;}
+      apply(snapshot);
+    }).catch(e=>{state('error');status(e.message,true);}).finally(()=>{refreshJob=null;syncButton(false);});
     return refreshJob;
-  }
-  function connect(){
-    if(socket&&[WebSocket.CONNECTING,WebSocket.OPEN].includes(socket.readyState))return;
-    clearTimeout(retryTimer);
-    if(!loaded)return;
-    try{socket=new WebSocket(base.replace(/^http/,'ws')+'/api/events');}catch{status('资料已加载；实时连接不可用，正在定时同步。');return;}
-    socket.onmessage=event=>{
-      if(event.data==='pong')return;
-      try{const message=JSON.parse(event.data);if((message.type==='changed'||message.type==='hello')&&message.revision!==revision)refresh();}catch{}
-    };
-    socket.onopen=()=>{if(connection==='ready')status('共享资料库 · 所有人使用同一套资料 · 已连接');refresh();};
-    socket.onerror=()=>{if(connection==='ready')status('资料已加载；实时连接重连中，正在定时同步。');};
-    socket.onclose=()=>{if(connection==='ready')status('资料已加载；实时连接重连中，正在定时同步。');retryTimer=setTimeout(connect,5000);};
   }
   async function upload(src){
     src=storedSrc(src);
@@ -75,9 +67,9 @@
     }
     return uploads.get(src);
   }
-  async function persistMany(products){
+  async function persistMany(products,deletes=[]){
     if(!loaded)throw Error('共享资料尚未加载，请联网并刷新后再保存');
-    saving++;status('正在上传原图并保存到共享资料库…');
+    saving++;syncButton(true);status('正在上传原图并保存到共享资料库…');
     const toSave=[];
     try{
       for(const p of products){
@@ -87,27 +79,26 @@
         for(const variant of value.variants)variant.images=variant.images.map(src=>mapped.get(src)).filter(Boolean);
         toSave.push(value);
       }
-      const snapshot=await request('commit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({upserts:toSave,deletes:[]})});
+      const snapshot=await request('commit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({upserts:toSave,deletes})});
       apply(snapshot);
       for(const p of products){const saved=snapshot.products.find(s=>s.id===p.id);Object.assign(p,saved);}
       return true;
     }catch(error){status(error.message,true);throw error;}
-    finally{saving--;uploads.clear();queueMicrotask(refresh);}
+    finally{saving--;uploads.clear();syncButton(false);}
   }
   async function remove(product){
     if(!loaded)throw Error('共享资料尚未加载，请联网并刷新后再删除');
-    saving++;
+    saving++;syncButton(true);
     try{
       const snapshot=await request('commit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({upserts:[],deletes:[{id:product.id,revision:product.revision}]})});
       apply(snapshot);return true;
     }catch(error){status(error.message,true);throw error;}
-    finally{saving--;queueMicrotask(refresh);}
+    finally{saving--;syncButton(false);}
   }
-  document.addEventListener('visibilitychange',()=>{if(document.visibilityState==='visible'){connect();refresh();}});
-  window.addEventListener('online',()=>{connect();refresh();});
+  document.querySelector('#cloud-sync')?.addEventListener('click',()=>refresh());
   window.ARCHIVE_SHARED={
-    async load(A){archive=A;if(!pollTimer)pollTimer=setInterval(()=>{if(document.visibilityState==='visible'){refresh().then(connect);}},5000);await refresh();connect();},
-    connect,persistMany,remove,
+    async load(A){archive=A;await refresh();},
+    persistMany,remove,
     async persistCatalog(){throw Error('请使用卡片上的删除按钮修改共享资料库');}
   };
 })();

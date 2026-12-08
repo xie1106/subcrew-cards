@@ -10,14 +10,14 @@
   <title>加工设计制单</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="editor.css?v=20261208-tap7">
-  <script defer src="cloud.js?v=20261208-tap7"></script>
+  <link rel="stylesheet" href="editor.css?v=20261208-sync8">
+  <script defer src="cloud.js?v=20261208-sync8"></script>
   <script defer src="data.js"></script>
-  <script defer src="app.js?v=20261208-tap7"></script>
+  <script defer src="app.js?v=20261208-sync8"></script>
   <script defer src="vendor/tesseract.min.js"></script>
-  <script defer src="ocr.js"></script>
-  <script defer src="editor.js?v=20261208-tap7"></script>
-  <script defer src="batch.js?v=20261208-tap7"></script>
+  <script defer src="ocr.js?v=20261208-sync8"></script>
+  <script defer src="editor.js?v=20261208-sync8"></script>
+  <script defer src="batch.js?v=20261208-sync8"></script>
   <script defer src="delete.js"></script>
 </head>
 <body>
@@ -36,7 +36,7 @@
     <a class="site-title" href="./">加工设计制单</a>
     <button id="top-favorites" class="top-favorites"><svg><use href="#i-heart"/></svg><span>我的收藏</span><b id="favorite-count">0</b></button>
   </header>
-  <div id="cloud-banner" class="cloud-banner" role="status"><span id="cloud-message">正在加载共享资料库…</span></div>
+  <div id="cloud-banner" class="cloud-banner" role="status"><span id="cloud-message">正在加载共享资料库…</span><button type="button" id="cloud-sync">同步资料</button></div>
   <div class="workspace">
     <aside class="sidebar" aria-label="款式分类">
       <div class="side-heading">资料浏览 <span>LIBRARY</span></div>
@@ -84,7 +84,7 @@
         </div>
         <div class="editor-fields"><h3>款式资料 <span>所有字段均可修改</span></h3>
           <label>款号 <b>*</b><input id="edit-sku" required maxlength="100" placeholder="自动识别后可在这里修改" autocomplete="off" spellcheck="false"></label>
-          <div id="duplicate-sku" class="duplicate-sku" hidden><span>此款号已收录。</span><button type="button" id="merge-existing">使用已有资料并追加图片</button></div>
+          <div id="duplicate-sku" class="duplicate-sku" hidden><span>此款号已收录，保存时提示确认覆盖。</span><button type="button" id="merge-existing">使用已有款号</button></div>
           <label>品牌<input id="edit-brand" maxlength="200" placeholder="例如 SUBCREW"></label>
           <label>分类<textarea id="edit-categories" rows="2" placeholder="例如 长袖T；多个分类可分行填写"></textarea></label>
           <fieldset class="tag-field"><legend>商品标签（可多选）</legend><div id="edit-tags" class="tag-choices"></div></fieldset>
@@ -115,6 +115,7 @@
   <noscript><p class="noscript">请启用浏览器 JavaScript 后使用款号搜索。</p></noscript>
 </body>
 </html>
+
 
 
 
