@@ -113,3 +113,4 @@
 }
 
 #image-viewer[open]{touch-action:none}#viewer-image{transform-origin:center;will-change:transform;width:auto;height:auto}
+.paste-image-tools{display:flex;align-items:center;gap:12px;margin-top:10px;flex-wrap:wrap}.paste-image-tools .secondary-button{min-height:36px;padding:7px 12px;font-size:12px}.paste-image-tools>span{font-size:10px;color:#839371;line-height:1.7}.paste-image-tools button:disabled{opacity:.5;cursor:wait}

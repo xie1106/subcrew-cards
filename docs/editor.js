@@ -182,6 +182,29 @@
   window.addEventListener('archive-render',addCardEditButtons);addCardEditButtons();
   $('#cards').addEventListener('click',async e=>{const button=e.target.closest('[data-edit-sku]');if(!button)return;await ready;const product=A.data.products.find(p=>p.sku===button.dataset.editSku);if(product)startEdit(product);});
   $('#upload-images').addEventListener('change',e=>{upload(e.target.files);e.target.value='';});
+  function clipboardFiles(data){
+    const files=[...(data?.files||[])].filter(file=>file.type.startsWith('image/'));
+    if(files.length)return files;
+    return [...(data?.items||[])].filter(item=>item.kind==='file'&&item.type.startsWith('image/')).map(item=>item.getAsFile()).filter(Boolean);
+  }
+  $('#editor').addEventListener('paste',e=>{
+    if(!draft||saveBusy)return;
+    const files=clipboardFiles(e.clipboardData);if(!files.length)return;
+    e.preventDefault();upload(files);
+  });
+  $('#paste-images').addEventListener('click',async()=>{
+    if(!draft||saveBusy)return;
+    const epoch=editorEpoch,button=$('#paste-images');button.disabled=true;error('');
+    try{
+      if(!navigator.clipboard?.read){status('请复制图片后，在此窗口按 Ctrl+V / ⌘V 粘贴；手机可使用系统粘贴操作。');return;}
+      const items=await navigator.clipboard.read(),files=[];
+      for(const item of items){const type=['image/png','image/jpeg','image/webp'].find(type=>item.types.includes(type));if(type){const blob=await item.getType(type);files.push(new File([blob],`粘贴图片-${files.length+1}.${type.split('/')[1]}`,{type}));}}
+      if(epoch!==editorEpoch||!draft)return;
+      if(!files.length){status('剪贴板中没有可用图片，请先复制图片或截图，再粘贴。');return;}
+      await upload(files);
+    }catch(e){if(epoch===editorEpoch)status('未能读取剪贴板，请允许浏览器读取，或直接按 Ctrl+V / ⌘V 粘贴图片。');}
+    finally{button.disabled=false;}
+  });
   $('#replace-image').addEventListener('change',e=>{upload(e.target.files,true);e.target.value='';});
   $('#add-card').addEventListener('click',async()=>{await ready;startEdit();});
   const zone=$('#upload-zone');for(const name of ['dragenter','dragover'])zone.addEventListener(name,e=>{e.preventDefault();zone.classList.add('dragging');});

@@ -10,14 +10,14 @@
   <title>加工设计制单</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="editor.css?v=20261208-pan11">
-  <script defer src="cloud.js?v=20261208-pan11"></script>
+  <link rel="stylesheet" href="editor.css?v=20261208-paste12">
+  <script defer src="cloud.js?v=20261208-paste12"></script>
   <script defer src="data.js"></script>
-  <script defer src="app.js?v=20261208-pan11"></script>
+  <script defer src="app.js?v=20261208-paste12"></script>
   <script defer src="vendor/tesseract.min.js"></script>
-  <script defer src="ocr.js?v=20261208-pan11"></script>
-  <script defer src="editor.js?v=20261208-pan11"></script>
-  <script defer src="batch.js?v=20261208-pan11"></script>
+  <script defer src="ocr.js?v=20261208-paste12"></script>
+  <script defer src="editor.js?v=20261208-paste12"></script>
+  <script defer src="batch.js?v=20261208-paste12"></script>
   <script defer src="delete.js"></script>
 </head>
 <body>
@@ -80,6 +80,7 @@
         <div class="editor-images"><h3>款式图片 <span>保留上传原图，不压缩</span></h3>
           <label class="upload-zone" id="upload-zone" for="upload-images"><svg><use href="#i-archive"/></svg><strong>点击上传，或拖入图片</strong><span>支持 JPG、PNG、WebP · 可一次选择多张</span><span>自动识别款号和版单号，识别结果可修改</span></label>
           <input id="upload-images" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+          <div class="paste-image-tools"><button type="button" id="paste-images" class="secondary-button"><svg><use href="#i-copy"/></svg>粘贴图片</button><span>复制图片后点击，或直接按 Ctrl+V / ⌘V</span></div>
           <input id="replace-image" type="file" accept="image/jpeg,image/png,image/webp" hidden>
           <div class="ocr-status" id="ocr-status" role="status" aria-live="polite">图片文字识别在本机完成，请核对款号和版单号。</div>
           <div id="ocr-candidates" class="ocr-candidates"></div>
@@ -119,6 +120,7 @@
   <noscript><p class="noscript">请启用浏览器 JavaScript 后使用款号搜索。</p></noscript>
 </body>
 </html>
+
 
 
 
