@@ -10,14 +10,14 @@
   <title>加工设计制单</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="editor.css?v=20261208-paste12">
-  <script defer src="cloud.js?v=20261208-paste12"></script>
+  <link rel="stylesheet" href="editor.css?v=20261208-order13">
+  <script defer src="cloud.js?v=20261208-order13"></script>
   <script defer src="data.js"></script>
-  <script defer src="app.js?v=20261208-paste12"></script>
+  <script defer src="app.js?v=20261208-order13"></script>
   <script defer src="vendor/tesseract.min.js"></script>
-  <script defer src="ocr.js?v=20261208-paste12"></script>
-  <script defer src="editor.js?v=20261208-paste12"></script>
-  <script defer src="batch.js?v=20261208-paste12"></script>
+  <script defer src="ocr.js?v=20261208-order13"></script>
+  <script defer src="editor.js?v=20261208-order13"></script>
+  <script defer src="batch.js?v=20261208-order13"></script>
   <script defer src="delete.js"></script>
 </head>
 <body>
@@ -51,7 +51,7 @@
         <div class="search-hint"><span>支持完整款号或部分数字，也可搜索版单号、商品标签</span><span id="source-note">原表重复记录已合并</span></div>
       </section>
       <div id="mobile-categories" class="mobile-categories" aria-label="款式分类"></div>
-        <div class="toolbar"><div class="result-label"><h2 id="view-title">全部款式</h2><span id="result-count" role="status" aria-live="polite"></span></div><div class="view-tools"><label class="sr-only" for="sort">排序方式</label><select id="sort"><option value="source">默认排序</option><option value="asc">款号 A → Z</option><option value="desc">款号 Z → A</option><option value="images">图片数量优先</option></select><span class="tool-divider"></span><button id="grid-view" class="icon-button selected" aria-label="网格视图" aria-pressed="true"><svg><use href="#i-grid"/></svg></button><button id="list-view" class="icon-button" aria-label="列表视图" aria-pressed="false"><svg><use href="#i-list"/></svg></button></div></div>
+        <div class="toolbar"><div class="result-label"><h2 id="view-title">全部款式</h2><span id="result-count" role="status" aria-live="polite"></span></div><div class="view-tools"><label class="sr-only" for="sort">排序方式</label><select id="sort"><option value="source">手动顺序</option><option value="asc">款号 A → Z</option><option value="desc">款号 Z → A</option><option value="images">图片数量优先</option></select><span class="tool-divider"></span><button id="grid-view" class="icon-button selected" aria-label="网格视图" aria-pressed="true"><svg><use href="#i-grid"/></svg></button><button id="list-view" class="icon-button" aria-label="列表视图" aria-pressed="false"><svg><use href="#i-list"/></svg></button></div></div>
         <div id="active-filters" class="active-filters" hidden></div>
   </div>
   </div>
@@ -120,6 +120,7 @@
   <noscript><p class="noscript">请启用浏览器 JavaScript 后使用款号搜索。</p></noscript>
 </body>
 </html>
+
 
 
 

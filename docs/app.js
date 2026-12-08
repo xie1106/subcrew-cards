@@ -47,7 +47,25 @@
     if (state.sort === 'asc') products.sort((a,b) => a.sku.localeCompare(b.sku, undefined, {numeric:true}));
     if (state.sort === 'desc') products.sort((a,b) => b.sku.localeCompare(a.sku, undefined, {numeric:true}));
     if (state.sort === 'images') products.sort((a,b) => b.images.length - a.images.length);
+    products.sort((a,b)=>Number(favorites.has(b.sku))-Number(favorites.has(a.sku)));
     return products;
+  }
+  function moveTargets(sku){
+    if(state.sort!=='source'||state.orderBusy)return {};
+    const products=filteredProducts().filter(p=>favorites.has(p.sku)===favorites.has(sku)),index=products.findIndex(p=>p.sku===sku);
+    return index<0?{}:{up:products[index-1],down:products[index+1]};
+  }
+  async function moveCard(sku,direction){
+    const neighbor=moveTargets(sku)[direction],product=data.products.find(p=>p.sku===sku);if(!neighbor||!product)return;
+    const order=data.products.filter(p=>p.id!==product.id),target=order.findIndex(p=>p.id===neighbor.id);
+    order.splice(target+(direction==='down'?1:0),0,product);
+    state.orderBusy=true;render();
+    try{
+      if(window.ARCHIVE_SHARED)await window.ARCHIVE_SHARED.reorder(order.map(p=>p.id));
+      else{await window.ARCHIVE.editTools.persistCatalog(order);data.products=order;}
+      toast(window.ARCHIVE_SHARED?'顺序已保存；其他设备点击“同步资料”更新':'顺序已保存');
+    }catch(error){toast(error.message||'顺序保存失败，请重试');}
+    finally{state.orderBusy=false;render();}
   }
   function render() {
     $('#all-count').textContent = data.products.length;
@@ -100,6 +118,8 @@
   $('#grid-view').addEventListener('click', () => {state.view='grid'; render();});
   $('#list-view').addEventListener('click', () => {state.view='list'; render();});
   $('#cards').addEventListener('click', e => {
+    const move=e.target.closest('[data-move-sku]');
+    if(move){e.preventDefault();e.stopPropagation();moveCard(move.dataset.moveSku,move.dataset.direction);return;}
     const copyButton=e.target.closest('[data-copy-value]');
     if(copyButton){e.preventDefault();e.stopPropagation();copy(copyButton.dataset.copyValue,copyButton.dataset.copyLabel+'已复制');return;}
     const favorite = e.target.closest('[data-favorite]');
@@ -179,6 +199,6 @@
     for(const name of new Set(data.products.flatMap(p=>p.categories)))categories.push({name,count:data.products.filter(p=>p.categories.includes(name)).length});
     data.styleCount=data.products.length;data.imageCount=new Set(data.products.flatMap(p=>p.images)).size;
   }
-  window.ARCHIVE={data,state,render,reindex,openDetail,toast,cycleImage,favorites,saveFavorites};
+  window.ARCHIVE={data,state,render,reindex,openDetail,toast,cycleImage,favorites,saveFavorites,moveTargets,moveCard};
   render();readHash();
 })();

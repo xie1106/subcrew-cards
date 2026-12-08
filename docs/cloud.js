@@ -95,10 +95,18 @@
     }catch(error){status(error.message,true);throw error;}
     finally{saving--;syncButton(false);}
   }
+  async function reorder(ids){
+    if(!loaded)throw Error('请先点击“同步资料”加载卡片');
+    if(saving||refreshJob)throw Error('正在保存或同步，请稍后调整顺序');
+    saving++;syncButton(true);status('正在保存卡片顺序…');
+    try{const snapshot=await request('order',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({ids,revision})});apply(snapshot);return true;}
+    catch(error){status(error.message,true);throw error;}
+    finally{saving--;syncButton(false);}
+  }
   document.querySelector('#cloud-sync')?.addEventListener('click',()=>refresh());
   window.ARCHIVE_SHARED={
     async load(A){archive=A;await refresh();},
-    persistMany,remove,
+    persistMany,remove,reorder,
     async persistCatalog(){throw Error('请使用卡片上的删除按钮修改共享资料库');}
   };
 })();
