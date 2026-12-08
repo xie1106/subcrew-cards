@@ -1,0 +1,141 @@
+import { DurableObject } from 'cloudflare:workers';
+
+const MAX_IMAGE=40*1024*1024,CHUNK=512*1024;
+const mediaId=src=>/^\/media\/([a-f0-9]{64})$/.exec(src)?.[1];
+const json=(value,status=200)=>Response.json(value,{status,headers:{'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'}});
+function fail(message,status=400){throw Object.assign(new Error(message),{status});}
+function strings(value,max=500){if(!Array.isArray(value)||value.length>100)fail('资料格式不正确');return [...new Set(value.map(v=>{if(typeof v!=='string'||v.length>max)fail('资料文字过长');return v.trim();}).filter(Boolean))];}
+function product(value){
+  if(!value||typeof value.id!=='string'||!/^[\w.-]{1,100}$/.test(value.id))fail('卡片编号不正确');
+  const sku=String(value.sku||'').normalize('NFKC').trim().toUpperCase();
+  if(!sku||sku.length>100||/[\x00-\x1f<>]/.test(sku))fail('请填写有效款号');
+  const images=strings(value.images,80);if(!images.length||images.some(src=>!mediaId(src)))fail('请先上传有效图片');
+  if(typeof value.brand!=='string'||value.brand.length>200)fail('品牌格式不正确');
+  if(!Array.isArray(value.variants)||value.variants.length>200)fail('资料对应关系不正确');
+  const variants=value.variants.map(v=>{
+    if(!v||['category','tags','order'].some(k=>typeof v[k]!=='string'||v[k].length>4000))fail('资料对应关系不正确');
+    const linked=strings(v.images,80);if(linked.some(src=>!images.includes(src)))fail('关联图片不在卡片中');
+    return {category:v.category,tags:v.tags,order:v.order,images:linked};
+  });
+  return {id:value.id,sku,brand:value.brand.trim(),categories:strings(value.categories),tags:strings(value.tags),orders:strings(value.orders),images,variants,sourceRows:[],updatedAt:Date.now(),revision:0};
+}
+
+export class SharedLibrary extends DurableObject {
+  constructor(ctx,env){
+    super(ctx,env);this.sql=ctx.storage.sql;
+    this.sql.exec('CREATE TABLE IF NOT EXISTS meta (key TEXT PRIMARY KEY,value INTEGER NOT NULL)');
+    this.sql.exec("INSERT OR IGNORE INTO meta VALUES ('revision',0)");
+    this.sql.exec('CREATE TABLE IF NOT EXISTS products (id TEXT PRIMARY KEY,sku TEXT UNIQUE NOT NULL,data TEXT NOT NULL,revision INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS images (id TEXT PRIMARY KEY,type TEXT NOT NULL,size INTEGER NOT NULL,created INTEGER NOT NULL)');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS chunks (image_id TEXT NOT NULL,part INTEGER NOT NULL,data BLOB NOT NULL,PRIMARY KEY(image_id,part))');
+    this.sql.exec('CREATE TABLE IF NOT EXISTS refs (product_id TEXT NOT NULL,image_id TEXT NOT NULL,PRIMARY KEY(product_id,image_id))');
+    this.sql.exec('CREATE INDEX IF NOT EXISTS refs_image ON refs(image_id)');
+  }
+  revision(){return this.sql.exec("SELECT value FROM meta WHERE key='revision'").one().value;}
+  catalog(){return {products:[...this.sql.exec('SELECT data FROM products ORDER BY rowid')].map(row=>JSON.parse(row.data)),revision:this.revision(),modifiedAt:Date.now()};}
+  broadcast(){const message=JSON.stringify({type:'changed',revision:this.revision()});for(const ws of this.ctx.getWebSockets()){try{ws.send(message);}catch{}}}
+  async fetch(request){
+    try{
+      const url=new URL(request.url),path=url.pathname;
+      if(path==='/api/events'){
+        if(request.headers.get('Upgrade')?.toLowerCase()!=='websocket')return json({error:'需要 WebSocket 连接'},426);
+        const [client,server]=Object.values(new WebSocketPair());this.ctx.acceptWebSocket(server);
+        server.send(JSON.stringify({type:'hello',revision:this.revision()}));
+        return new Response(null,{status:101,webSocket:client});
+      }
+      if(path==='/api/catalog'&&request.method==='GET')return json(this.catalog());
+      if(path==='/api/health')return json({ok:true,storage:'sqlite',revision:this.revision()});
+      const match=/^\/media\/([a-f0-9]{64})$/.exec(path);
+      if(match&&['GET','HEAD'].includes(request.method)){
+        const image=[...this.sql.exec('SELECT * FROM images WHERE id=?',match[1])][0];
+        if(!image)return json({error:'图片已删除或不存在'},404);
+        const headers={'Content-Type':image.type,'Content-Length':String(image.size),'Cache-Control':'no-store','X-Content-Type-Options':'nosniff'};
+        if(request.method==='HEAD')return new Response(null,{headers});
+        // Read one bounded chunk at a time instead of loading a full image into memory.
+        let part=0;const sql=this.sql,id=image.id;
+        return new Response(new ReadableStream({pull(controller){const row=[...sql.exec('SELECT data FROM chunks WHERE image_id=? AND part=?',id,part++)][0];if(row)controller.enqueue(new Uint8Array(row.data));else controller.close();}}),{headers});
+      }
+      if(path==='/api/images'&&request.method==='POST'){
+        const type=request.headers.get('Content-Type')?.split(';')[0];
+        if(!['image/jpeg','image/png','image/webp'].includes(type))fail('请选择 JPG、PNG 或 WebP 图片');
+        if(Number(request.headers.get('Content-Length')||0)>MAX_IMAGE)fail('单张图片不能超过 40MB',413);
+        const buffer=await request.arrayBuffer();if(!buffer.byteLength||buffer.byteLength>MAX_IMAGE)fail('图片为空或超过 40MB',413);
+        const head=new Uint8Array(buffer,0,Math.min(buffer.byteLength,12));
+        const valid=type==='image/jpeg'?head[0]===255&&head[1]===216&&head[2]===255:type==='image/png'?[137,80,78,71,13,10,26,10].every((v,i)=>head[i]===v):new TextDecoder().decode(head).startsWith('RIFF')&&new TextDecoder().decode(head.slice(8))==='WEBP';
+        if(!valid)fail('图片内容与文件格式不符');
+        const id=Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',buffer)),b=>b.toString(16).padStart(2,'0')).join('');
+        this.ctx.storage.transactionSync(()=>{
+          if([...this.sql.exec('SELECT id FROM images WHERE id=?',id)].length)return;
+          this.sql.exec('INSERT INTO images VALUES (?,?,?,?)',id,type,buffer.byteLength,Date.now());
+          for(let offset=0,part=0;offset<buffer.byteLength;offset+=CHUNK,part++)this.sql.exec('INSERT INTO chunks VALUES (?,?,?)',id,part,buffer.slice(offset,offset+CHUNK));
+        });
+        if(await this.ctx.storage.getAlarm()===null)await this.ctx.storage.setAlarm(Date.now()+3600000);
+        return json({src:'/media/'+id,size:buffer.byteLength});
+      }
+      if(path==='/api/commit'&&request.method==='POST'){
+        if(Number(request.headers.get('Content-Length')||0)>4*1024*1024)fail('单次资料过多，请分批保存',413);
+        const change=await request.json();
+        if(!Array.isArray(change.upserts)||!Array.isArray(change.deletes)||change.upserts.length+change.deletes.length>500)fail('保存格式不正确');
+        const incoming=change.upserts.map(raw=>({value:product(raw),baseRevision:raw.revision??0}));
+        const remove=change.deletes;
+        if(new Set([...incoming.map(p=>p.value.id),...remove.map(p=>p.id)]).size!==incoming.length+remove.length)fail('一张卡片不能重复保存或同时删除');
+        this.ctx.storage.transactionSync(()=>{
+          for(const entry of [...incoming.map(p=>({id:p.value.id,revision:p.baseRevision})),...remove]){
+            if(typeof entry.id!=='string'||!Number.isInteger(entry.revision))fail('保存版本格式不正确');
+            const old=[...this.sql.exec('SELECT revision FROM products WHERE id=?',entry.id)][0];
+            if((old?.revision??0)!==entry.revision)fail('此卡片刚被其他人修改或删除，请关闭编辑，刷新资料后重试',409);
+          }
+          for(const {value:p} of incoming){
+            const duplicate=[...this.sql.exec('SELECT id FROM products WHERE sku=? AND id<>?',p.sku,p.id)][0];
+            if(duplicate&&!remove.some(d=>d.id===duplicate.id))fail('款号已被其他人收录，请刷新后追加到已有卡片',409);
+            for(const src of p.images)if(![...this.sql.exec('SELECT id FROM images WHERE id=?',mediaId(src))].length)fail('图片已被删除，请重新上传',409);
+          }
+          const candidates=new Set();
+          for(const id of [...incoming.map(p=>p.value.id),...remove.map(p=>p.id)]){
+            for(const row of this.sql.exec('SELECT image_id FROM refs WHERE product_id=?',id))candidates.add(row.image_id);
+            this.sql.exec('DELETE FROM refs WHERE product_id=?',id);
+          }
+          for(const entry of remove)this.sql.exec('DELETE FROM products WHERE id=?',entry.id);
+          const revision=this.revision()+1;
+          for(const {value:p} of incoming){
+            p.revision=revision;
+            this.sql.exec('INSERT INTO products VALUES (?,?,?,?) ON CONFLICT(id) DO UPDATE SET sku=excluded.sku,data=excluded.data,revision=excluded.revision',p.id,p.sku,JSON.stringify(p),revision);
+            for(const src of p.images)this.sql.exec('INSERT INTO refs VALUES (?,?)',p.id,mediaId(src));
+          }
+          for(const id of candidates){if(![...this.sql.exec('SELECT product_id FROM refs WHERE image_id=? LIMIT 1',id)].length){this.sql.exec('DELETE FROM chunks WHERE image_id=?',id);this.sql.exec('DELETE FROM images WHERE id=?',id);}}
+          this.sql.exec("UPDATE meta SET value=? WHERE key='revision'",revision);
+        });
+        this.broadcast();return json(this.catalog());
+      }
+      return json({error:'接口不存在'},404);
+    }catch(error){return json({error:error.status?error.message:'保存或读取失败，请稍后重试'},error.status||500);}
+  }
+  webSocketMessage(ws,message){if(message==='ping')ws.send('pong');}
+  webSocketClose(ws,code,reason){if(code!==1006)ws.close(code>=1000&&code<5000&&![1004,1005,1015].includes(code)?code:1000,reason);}
+  async alarm(){
+    this.ctx.storage.transactionSync(()=>{
+      const expired=[...this.sql.exec('SELECT id FROM images WHERE created<? AND id NOT IN (SELECT image_id FROM refs)',Date.now()-3600000)];
+      for(const {id} of expired){this.sql.exec('DELETE FROM chunks WHERE image_id=?',id);this.sql.exec('DELETE FROM images WHERE id=?',id);}
+    });
+    if([...this.sql.exec('SELECT id FROM images WHERE id NOT IN (SELECT image_id FROM refs) LIMIT 1')].length)await this.ctx.storage.setAlarm(Date.now()+3600000);
+  }
+}
+
+export default {
+  async fetch(request,env){
+    const url=new URL(request.url);
+    if(url.pathname.startsWith('/api/')||url.pathname.startsWith('/media/')){
+      const origin=request.headers.get('Origin');
+      if(origin&&origin!==url.origin)return json({error:'不接受来自其他网站的写入'},403);
+      if(!['GET','HEAD'].includes(request.method)&&request.headers.get('Sec-Fetch-Site')==='cross-site')return json({error:'不接受来自其他网站的写入'},403);
+      const library=env.LIBRARY.get(env.LIBRARY.idFromName('subcrew-main'));
+      return library.fetch(request);
+    }
+    const response=await env.ASSETS.fetch(request);
+    const headers=new Headers(response.headers);
+    headers.set('X-Content-Type-Options','nosniff');headers.set('Referrer-Policy','strict-origin-when-cross-origin');
+    headers.set('Content-Security-Policy',"default-src 'self'; script-src 'self' blob: 'wasm-unsafe-eval'; worker-src 'self' blob:; connect-src 'self' blob: data:; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; base-uri 'self'; object-src 'none'; frame-ancestors 'self'");
+    if(/\.(js|css)$/.test(url.pathname)||!url.pathname.split('/').pop().includes('.'))headers.set('Cache-Control','no-cache');
+    return new Response(response.body,{status:response.status,headers});
+  }
+};

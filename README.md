@@ -1,0 +1,54 @@
+# SUBCREW 共享款式资料库
+
+公开访问的手机和电脑网页。所有访问者共用一套卡片、原图和资料，上传、编辑和删除通过 WebSocket 同步。
+
+支持款号和版单号搜索、图片放大、批量上传、本机 OCR 识别款号与版单号、可修改识别结果、红色加粗的多选标签，以及离线 HTML 导出。
+
+## 运行与发布
+
+需要 Node.js 22.12 或更新版本。安装依赖后运行：
+
+```sh
+npm install
+npm run dev
+```
+
+登录 Cloudflare 后发布：
+
+```sh
+npx wrangler login
+npm run deploy
+```
+
+也可以在 Cloudflare Workers 中连接此 GitHub 仓库，使用构建命令 `npm install` 和部署命令 `npx wrangler deploy`。后续推送会由 Cloudflare 重新部署。
+
+`wrangler.jsonc` 创建 SQLite Durable Object 数据库，用于资料、图片分块与同步连接。原图保留原始字节，单张最多 40MB；共享数据库与代码发布相互独立，重新部署不会重置资料。
+
+## 首次导入
+
+新部署默认空库。可以在网页批量上传，也可以从本地导入已提取的资料：
+
+```sh
+node scripts/import-catalog.mjs https://你的网址 catalog.json 原图片根目录
+```
+
+导入程序只接受空库。原表和图片不写入 Git 仓库，也不作为不可删除的静态资源发布。
+
+## 保存与删除
+
+网站按卡片版本检查冲突。两人同时修改同一卡片时，后保存的一方需刷新资料后重新编辑，避免覆盖。不同卡片可以分别保存，批量保存使用一个数据库事务。
+
+卡片删除后，数据库中的卡片、图片关联和无其他引用的图片分块会删除，没有回收站和应用级删除档案。取消上传后留下的未引用图片在后台定时清理。图片接口不设置持久缓存，已删除的图片不再返回。浏览器中已下载的离线副本与托管平台自身的恢复机制独立于本应用。
+
+按照当前使用方式，任何能打开网址的人均可上传、修改、删除共享资料。收藏只保存在各自浏览器。
+
+引擎和语言模型随站点发布，OCR 在访问者设备执行。单次识别可能有误，保存前可核对修改。
+
+## 技术
+
+- `public/`：无框架 HTML/CSS/JavaScript 前端与 OCR 资源。
+- `src/worker.js`：Cloudflare Worker、SQLite Durable Object、图片存储及 WebSocket。
+- `scripts/import-catalog.mjs`：首次导入工具。
+- `wrangler.jsonc`：部署配置和数据库迁移。
+
+第三方 OCR 组件许可证保留在 `public/vendor/`。
