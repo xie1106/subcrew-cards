@@ -210,42 +210,36 @@
   });
   // Full-size image viewer uses the original pixel data without resampling it into a thumbnail.
   let zoom=1,fitZoom=1,viewerEpoch=0,drag=null,rotation=0;
-  function zoomTo(value){zoom=Math.max(.05,Math.min(8,value));const img=$('#viewer-image'),canvas=$('#viewer-canvas'),turned=rotation%180!==0;img.style.width=Math.round(img.naturalWidth*zoom)+'px';img.style.height=Math.round(img.naturalHeight*zoom)+'px';img.style.transform=`translate(-50%,-50%) rotate(${rotation}deg)`;canvas.style.width=Math.ceil((turned?img.naturalHeight:img.naturalWidth)*zoom)+'px';canvas.style.height=Math.ceil((turned?img.naturalWidth:img.naturalHeight)*zoom)+'px';$('#zoom-value').textContent=Math.round(zoom*100)+'%';}
-  function fitViewer(){const box=$('#viewer-scroll'),img=$('#viewer-image'),turned=rotation%180!==0;if(!img.naturalWidth)return;fitZoom=Math.min((box.clientWidth-24)/(turned?img.naturalHeight:img.naturalWidth),(box.clientHeight-24)/(turned?img.naturalWidth:img.naturalHeight),1);zoomTo(fitZoom);}
+  function zoomTo(value){zoom=Math.max(.05,Math.min(8,value));const img=$('#viewer-image');img.style.width=Math.round(img.naturalWidth*zoom)+'px';img.style.height=Math.round(img.naturalHeight*zoom)+'px';img.style.transform=`rotate(${rotation}deg)`;}
+  function fitViewer(){const img=$('#viewer-image'),box=$('#image-viewer');if(!img.naturalWidth)return;const turned=rotation%180!==0,w=turned?img.naturalHeight:img.naturalWidth,h=turned?img.naturalWidth:img.naturalHeight;fitZoom=Math.min((box.clientWidth-16)/w,(box.clientHeight-16)/h);zoomTo(fitZoom);}
   async function viewerImage(){
     if(!A.state.current)return;
     const epoch=++viewerEpoch,p=A.state.current;const src=p.images[A.state.imageIndex];
-    $('#viewer-title').textContent=p.sku+` · 图片 ${A.state.imageIndex+1} / ${p.images.length}`;
     const img=$('#viewer-image');img.src=src;img.alt=p.sku+' 原始图片';
     try{await img.decode();}catch(_){return;}if(epoch!==viewerEpoch)return;
     rotation=0;fitViewer();
-    $('#viewer-resolution').textContent=`原图 ${img.naturalWidth} × ${img.naturalHeight}${Math.max(img.naturalWidth,img.naturalHeight)<800?' · 原图较小，可上传高清图替换':''}`;
-    $('#viewer-prev').disabled=$('#viewer-next').disabled=p.images.length<2;
   }
   function openViewer(){if(!A.state.current)return;$('#image-viewer').showModal();viewerImage();}
   $('#detail-image').addEventListener('click',openViewer);$('.image-note').addEventListener('click',openViewer);
-  $('#close-viewer').addEventListener('click',()=>$('#image-viewer').close());
-  $('#zoom-in').addEventListener('click',()=>zoomTo(zoom*1.3));$('#zoom-out').addEventListener('click',()=>zoomTo(zoom/1.3));
-  $('#zoom-fit').addEventListener('click',()=>zoomTo(fitZoom));$('#zoom-original').addEventListener('click',()=>zoomTo(1));
-  $('#viewer-rotate').addEventListener('click',()=>{rotation=(rotation+90)%360;fitViewer();});
   $('#viewer-landscape').addEventListener('click',async()=>{
     try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen();}catch{}
-    try{await screen.orientation.lock('landscape');}catch{A.toast('请将手机横向放置；也可点击“旋转90°”调整图片方向。');}
+    try{await screen.orientation.lock('landscape');}catch{}
+    $('#image-viewer').classList.add('full-landscape');
     fitViewer();
   });
-  $('#image-viewer').addEventListener('close',()=>{try{screen.orientation.unlock();}catch{}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});});
+  $('#image-viewer').addEventListener('click',e=>{if(e.target.id==='viewer-landscape')return;$('#image-viewer').close();});
+  $('#image-viewer').addEventListener('close',()=>{try{screen.orientation.unlock();}catch{}if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});$('#image-viewer').classList.remove('full-landscape');});
   window.addEventListener('resize',()=>{if($('#image-viewer').open)fitViewer();});
-  $('#viewer-image').addEventListener('dblclick',()=>zoomTo(Math.abs(zoom-fitZoom)<.01?Math.max(1,fitZoom*2):fitZoom));
-  $('#viewer-prev').addEventListener('click',()=>A.cycleImage(-1));$('#viewer-next').addEventListener('click',()=>A.cycleImage(1));
-  const scroller=$('#viewer-scroll');
-  scroller.addEventListener('pointerdown',e=>{if(e.pointerType!=='mouse'||e.button!==0)return;e.preventDefault();drag={x:e.clientX,y:e.clientY,left:scroller.scrollLeft,top:scroller.scrollTop};scroller.setPointerCapture(e.pointerId);scroller.classList.add('dragging');});
-  scroller.addEventListener('pointermove',e=>{if(drag){scroller.scrollLeft=drag.left-(e.clientX-drag.x);scroller.scrollTop=drag.top-(e.clientY-drag.y);}});
-  for(const evt of ['pointerup','pointercancel'])scroller.addEventListener(evt,()=>{drag=null;scroller.classList.remove('dragging');});
+  $('#viewer-image').addEventListener('dblclick',()=>zoomTo(zoom<1?Math.max(1,fitZoom*2):fitZoom));
+  let touchDistance=0,touchZoom=1,touchStart=0;
+  $('#viewer-image').addEventListener('touchstart',e=>{if(e.touches.length===2){touchDistance=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);touchZoom=zoom;}else if(e.touches.length===1)touchStart=Date.now();},{passive:true});
+  $('#viewer-image').addEventListener('touchmove',e=>{if(e.touches.length===2){e.preventDefault();const d=Math.hypot(e.touches[0].clientX-e.touches[1].clientX,e.touches[0].clientY-e.touches[1].clientY);zoomTo(touchZoom*d/Math.max(touchDistance,1));}},{passive:false});
+  $('#viewer-image').addEventListener('touchend',e=>{if(e.changedTouches.length===1&&Date.now()-touchStart<350)$('#image-viewer').close();});
   window.addEventListener('archive-image-change',()=>{
     const img=$('#detail-image');img.onload=()=>{$('.image-note').textContent=`原图 ${img.naturalWidth} × ${img.naturalHeight} · 点击放大 / 查看原图${Math.max(img.naturalWidth,img.naturalHeight)<800?' · 可替换高清图':''}`;};
     if($('#image-viewer').open)viewerImage();
   });
-  document.addEventListener('keydown',e=>{if($('#image-viewer').open){if(e.key==='ArrowRight'){e.preventDefault();A.cycleImage(1);}if(e.key==='ArrowLeft'){e.preventDefault();A.cycleImage(-1);}if(e.key==='+'||e.key==='=')zoomTo(zoom*1.3);if(e.key==='-')zoomTo(zoom/1.3);}});
+  document.addEventListener('keydown',e=>{if($('#image-viewer').open){if(e.key==='Escape')$('#image-viewer').close();else if(e.key==='ArrowRight')A.cycleImage(1);else if(e.key==='ArrowLeft')A.cycleImage(-1);}});
   // An exported HTML contains the edited catalog, original image bytes and OCR engine.
   async function srcData(src){if(src.startsWith('data:'))return src;const r=await fetch(new URL(src,location.href));if(!r.ok)throw Error('图片读取失败');return fileData(await r.blob());}
   $('#export-html')?.addEventListener('click',async()=>{

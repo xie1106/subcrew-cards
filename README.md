@@ -64,3 +64,4 @@ node scripts/import-catalog.mjs https://你的网址 catalog.json 原图片根�
 - `wrangler.jsonc`：部署配置和数据库迁移。
 
 第三方 OCR 组件许可证保留在 `docs/vendor/`。
+

@@ -10,14 +10,14 @@
   <title>加工设计制单</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="editor.css?v=20261208-layout2">
-  <script defer src="cloud.js?v=20261208-layout2"></script>
+  <link rel="stylesheet" href="editor.css?v=20261208-viewer4">
+  <script defer src="cloud.js?v=20261208-viewer4"></script>
   <script defer src="data.js"></script>
-  <script defer src="app.js?v=20261208-layout2"></script>
+  <script defer src="app.js?v=20261208-viewer4"></script>
   <script defer src="vendor/tesseract.min.js"></script>
   <script defer src="ocr.js"></script>
-  <script defer src="editor.js?v=20261208-layout2"></script>
-  <script defer src="batch.js?v=20261208-layout2"></script>
+  <script defer src="editor.js?v=20261208-viewer4"></script>
+  <script defer src="batch.js?v=20261208-viewer4"></script>
   <script defer src="delete.js"></script>
 </head>
 <body>
@@ -96,7 +96,7 @@
       <footer class="editor-footer"><p>保存后同步给所有人。</p><div><button type="button" id="cancel-edit" class="secondary-button">取消</button><button type="submit" id="save-edit" class="primary-button">保存修改</button></div></footer>
     </form>
   </dialog>
-  <dialog id="image-viewer" aria-label="图片放大查看"><div class="viewer-toolbar"><span id="viewer-title"></span><div><button id="zoom-out" aria-label="缩小">−</button><span id="zoom-value">100%</span><button id="zoom-in" aria-label="放大">＋</button><button id="zoom-fit">适应屏幕</button><button id="zoom-original">原始尺寸</button><button id="viewer-rotate">旋转90°</button><button id="viewer-landscape">横屏查看</button><button id="close-viewer" class="icon-button" aria-label="关闭大图"><svg><use href="#i-close"/></svg></button></div></div><div id="viewer-scroll" class="viewer-scroll"><div id="viewer-canvas"><img id="viewer-image" alt=""></div></div><div class="viewer-footer"><button id="viewer-prev">← 上一张</button><span id="viewer-resolution"></span><button id="viewer-next">下一张 →</button></div></dialog>
+  <dialog id="image-viewer" aria-label="图片全屏查看"><button type="button" id="viewer-landscape" aria-label="横屏查看">横屏查看</button><img id="viewer-image" alt="款式原图"></dialog>
   <dialog id="batch-dialog" aria-labelledby="batch-title">
     <header class="editor-header"><div><div class="eyebrow">BATCH IMPORT</div><h2 id="batch-title">批量上传 · 核对款号和版单号</h2></div><button id="close-batch" class="icon-button" aria-label="关闭批量上传"><svg><use href="#i-close"/></svg></button></header>
     <div class="batch-body">
