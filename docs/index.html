@@ -1,0 +1,118 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta name="archive-shared" content="true">
+  <meta name="archive-api" content="https://subcrew-cards.458914253.workers.dev">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#f5f5f1">
+  <meta name="description" content="SUBCREW 款式资料库：按款号搜索设计卡片与商品图片。">
+  <title>SUBCREW · 款式资料库</title>
+  <link rel="icon" type="image/svg+xml" href="favicon.svg">
+  <link rel="stylesheet" href="styles.css">
+  <link rel="stylesheet" href="editor.css">
+  <script defer src="cloud.js"></script>
+  <script defer src="data.js"></script>
+  <script defer src="app.js"></script>
+  <script defer src="vendor/tesseract.min.js"></script>
+  <script defer src="ocr.js"></script>
+  <script defer src="editor.js"></script>
+  <script defer src="batch.js"></script>
+  <script defer src="delete.js"></script>
+</head>
+<body>
+  <svg class="svg-defs" aria-hidden="true" xmlns="http://www.w3.org/2000/svg"><defs>
+    <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="7.2"/><path d="m16.2 16.2 4.8 4.8"/></symbol>
+    <symbol id="i-heart" viewBox="0 0 24 24"><path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0l-1 1-1-1a5.5 5.5 0 0 0-7.8 7.8L12 21l8.8-8.6a5.5 5.5 0 0 0 0-7.8Z"/></symbol>
+    <symbol id="i-grid" viewBox="0 0 24 24"><rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/></symbol>
+    <symbol id="i-list" viewBox="0 0 24 24"><path d="M9 5h12M9 12h12M9 19h12M3 5h1M3 12h1M3 19h1"/></symbol>
+    <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></symbol>
+    <symbol id="i-arrow" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7"/></symbol>
+    <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 16v5h16v-5"/></symbol>
+    <symbol id="i-copy" viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="13" rx="2"/><path d="M15 8V3H3v13h5"/></symbol>
+    <symbol id="i-archive" viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="5" rx="1"/><path d="M5 8v13h14V8M9 12h6"/></symbol>
+  </defs></svg>
+  <header class="topbar">
+    <a class="brand" href="./" aria-label="SUBCREW 款式资料库首页">SUBCREW<span class="brand-dot"></span></a>
+    <span class="brand-divider"></span><span class="top-title">款式资料库</span>
+    <span class="archive-label">THE STYLE ARCHIVE</span>
+    <button id="upload-card" class="header-action" aria-label="批量上传图片"><svg><use href="#i-archive"/></svg><span>批量上传</span></button>
+    <button id="export-html" class="header-action"><svg><use href="#i-download"/></svg><span>导出 HTML</span></button>
+    <button id="top-favorites" class="top-favorites"><svg><use href="#i-heart"/></svg><span>我的收藏</span><b id="favorite-count">0</b></button>
+  </header>
+  <div id="cloud-banner" class="cloud-banner" role="status">正在连接共享资料库…</div>
+  <div class="workspace">
+    <aside class="sidebar" aria-label="款式分类">
+      <div class="side-heading">资料浏览 <span>LIBRARY</span></div>
+      <button id="all-styles" class="side-all active"><svg><use href="#i-grid"/></svg><span>全部款式</span><b id="all-count"></b></button>
+      <div class="category-heading">款式分类</div>
+      <nav id="categories" class="category-list"></nav>
+      <div class="sidebar-note"><span class="status-dot"></span>资料已整理归档<p>来源：sub.xlsx<br>更新于 2026.12.08</p></div>
+    </aside>
+    <main>
+      <section class="intro">
+        <div><div class="eyebrow"><span></span> SUBCREW COLLECTION</div><h1>每一款，都有迹可循。</h1><p class="intro-copy">收录设计卡片与商品图片，输入款号，快速找到所需资料。</p></div>
+        <div class="stats"><div><strong id="stat-styles">—</strong><span>收录款式</span></div><i></i><div><strong id="stat-images">—</strong><span>归档图片</span></div></div>
+      </section>
+      <section class="search-section" aria-label="搜索款式">
+        <div class="search-box"><svg><use href="#i-search"/></svg><label class="sr-only" for="search">搜索款号、版单号或商品标签</label><input id="search" type="search" placeholder="输入款号搜索图片，如 SUB10233W" autocomplete="off" spellcheck="false"><button id="clear-search" class="icon-button" aria-label="清除搜索" hidden><svg><use href="#i-close"/></svg></button><kbd>/</kbd></div>
+        <div class="search-hint"><span>支持完整款号或部分数字，也可搜索版单号、商品标签</span><span id="source-note">原表重复记录已合并</span></div>
+      </section>
+      <div id="mobile-categories" class="mobile-categories" aria-label="款式分类"></div>
+      <section class="library" aria-label="搜索结果">
+        <div class="toolbar"><div class="result-label"><h2 id="view-title">全部款式</h2><span id="result-count" role="status" aria-live="polite"></span></div><div class="view-tools"><label class="sr-only" for="sort">排序方式</label><select id="sort"><option value="source">默认排序</option><option value="asc">款号 A → Z</option><option value="desc">款号 Z → A</option><option value="images">图片数量优先</option></select><span class="tool-divider"></span><button id="grid-view" class="icon-button selected" aria-label="网格视图" aria-pressed="true"><svg><use href="#i-grid"/></svg></button><button id="list-view" class="icon-button" aria-label="列表视图" aria-pressed="false"><svg><use href="#i-list"/></svg></button></div></div>
+        <div id="active-filters" class="active-filters" hidden></div>
+        <div id="cards" class="cards"></div>
+        <div id="empty" class="empty" hidden><svg><use href="#i-search"/></svg><h3>没有找到匹配的款式</h3><p>试试部分款号，或清除分类与搜索条件。</p><button id="reset" class="primary-button">查看全部款式</button></div>
+        <div class="library-end" id="library-end"></div>
+      </section>
+      <footer><span>SUBCREW <span class="footer-light">/ STYLE ARCHIVE</span></span><span>款式归档 · 随时查找</span></footer>
+    </main>
+  </div>
+  <dialog id="detail" aria-label="款式图片预览"><div class="detail-wrap"><button id="close-detail" class="icon-button close-detail" aria-label="关闭详情"><svg><use href="#i-close"/></svg></button><div class="gallery"><div class="image-stage"><img id="detail-image" alt=""><button id="prev-image" class="gallery-arrow prev" aria-label="上一张图片"><svg><use href="#i-arrow"/></svg></button><button id="next-image" class="gallery-arrow next" aria-label="下一张图片"><svg><use href="#i-arrow"/></svg></button><span id="image-counter"></span></div><div id="thumbnails" class="thumbnails"></div><p class="image-note">图片来自原始表格，清晰度以原图为准</p></div><div class="detail-info" hidden><div class="eyebrow">STYLE DETAILS</div><h2 id="detail-sku"></h2><div id="detail-category" class="detail-category"></div><dl id="detail-fields"></dl><div id="variant-details"></div><div class="detail-actions"><a id="download-image" class="primary-button" download><svg><use href="#i-download"/></svg>下载当前图片</a><button id="detail-favorite" class="secondary-button"><svg><use href="#i-heart"/></svg><span>收藏款式</span></button><button id="copy-sku" class="text-button"><svg><use href="#i-copy"/></svg>复制款号</button><button id="copy-link" class="text-button">复制款式链接 ↗</button></div><p class="favorite-note">收藏仅保存在当前浏览器中</p></div></div></dialog>
+  <dialog id="editor" aria-labelledby="editor-title">
+    <form id="edit-form" novalidate>
+      <header class="editor-header"><div><div class="eyebrow">EDIT YOUR ARCHIVE</div><h2 id="editor-title">编辑图片与资料</h2></div><button type="button" id="cancel-edit-top" class="icon-button" aria-label="取消编辑"><svg><use href="#i-close"/></svg></button></header>
+      <div class="editor-body">
+        <div class="editor-images"><h3>款式图片 <span>保留上传原图，不压缩</span></h3>
+          <label class="upload-zone" id="upload-zone" for="upload-images"><svg><use href="#i-archive"/></svg><strong>点击上传，或拖入图片</strong><span>支持 JPG、PNG、WebP · 可一次选择多张</span><span>自动识别款号和版单号，识别结果可修改</span></label>
+          <input id="upload-images" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+          <input id="replace-image" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+          <div class="ocr-status" id="ocr-status" role="status" aria-live="polite">图片文字识别在本机完成，请核对款号和版单号。</div>
+          <div id="ocr-candidates" class="ocr-candidates"></div>
+          <div id="edit-images" class="edit-images"></div>
+          <button type="button" id="recognize-again" class="text-button">重新识别第一张图片的款号和版单号</button>
+        </div>
+        <div class="editor-fields"><h3>款式资料 <span>所有字段均可修改</span></h3>
+          <label>款号 <b>*</b><input id="edit-sku" required maxlength="100" placeholder="自动识别后可在这里修改" autocomplete="off" spellcheck="false"></label>
+          <div id="duplicate-sku" class="duplicate-sku" hidden><span>此款号已收录。</span><button type="button" id="merge-existing">使用已有资料并追加图片</button></div>
+          <label>品牌<input id="edit-brand" maxlength="200" placeholder="例如 SUBCREW"></label>
+          <label>分类<textarea id="edit-categories" rows="2" placeholder="例如 长袖T；多个分类可分行填写"></textarea></label>
+          <fieldset class="tag-field"><legend>商品标签（可多选）</legend><div id="edit-tags" class="tag-choices"></div></fieldset>
+          <label>版单号<textarea id="edit-orders" rows="2" placeholder="自动识别后可修改；多个版单号可分行填写"></textarea></label>
+          <details id="edit-variants-details"><summary>编辑原始资料对应关系（可选）</summary><p class="field-note">这里可单独调整每组原始资料的标签、版单号与图片关联。</p><div id="edit-variants"></div></details>
+        </div>
+      </div>
+      <div class="edit-error" id="edit-error" role="alert" hidden></div>
+      <footer class="editor-footer"><p>保存后同步给所有人；导出 HTML 可保存离线副本。</p><div><button type="button" id="cancel-edit" class="secondary-button">取消</button><button type="submit" id="save-edit" class="primary-button">保存修改</button></div></footer>
+    </form>
+  </dialog>
+  <dialog id="image-viewer" aria-label="图片放大查看"><div class="viewer-toolbar"><span id="viewer-title"></span><div><button id="zoom-out" aria-label="缩小">−</button><span id="zoom-value">100%</span><button id="zoom-in" aria-label="放大">＋</button><button id="zoom-fit">适应屏幕</button><button id="zoom-original">原始尺寸</button><button id="viewer-rotate">旋转90°</button><button id="viewer-landscape">横屏查看</button><button id="close-viewer" class="icon-button" aria-label="关闭大图"><svg><use href="#i-close"/></svg></button></div></div><div id="viewer-scroll" class="viewer-scroll"><div id="viewer-canvas"><img id="viewer-image" alt=""></div></div><div class="viewer-footer"><button id="viewer-prev">← 上一张</button><span id="viewer-resolution"></span><button id="viewer-next">下一张 →</button></div></dialog>
+  <dialog id="batch-dialog" aria-labelledby="batch-title">
+    <header class="editor-header"><div><div class="eyebrow">BATCH IMPORT</div><h2 id="batch-title">批量上传 · 核对款号和版单号</h2></div><button id="close-batch" class="icon-button" aria-label="关闭批量上传"><svg><use href="#i-close"/></svg></button></header>
+    <div class="batch-body">
+      <label id="batch-drop" class="upload-zone" for="batch-files"><svg><use href="#i-archive"/></svg><strong>选择多张图片，或拖入这里</strong><span>逐张识别款号和版单号 · 同款自动归并</span><span>JPG / PNG / WebP · 保留上传原图</span></label>
+      <input id="batch-files" type="file" accept="image/jpeg,image/png,image/webp" multiple hidden>
+      <div class="batch-progress"><span id="batch-status" role="status" aria-live="polite">选择图片后开始识别。</span><progress id="batch-progress" max="1" value="0"></progress></div>
+      <p class="batch-help">逐张核对款号和版单号，识别不准可直接修改；标签可多选。本批相同款号的图片合并到一张卡片；已有款号会提示确认后覆盖更新。取消勾选可跳过该图。</p>
+      <div id="batch-rows" class="batch-rows"></div>
+      <p id="batch-error" class="edit-error" role="alert" hidden></p>
+    </div>
+    <footer class="editor-footer"><p id="batch-summary">还没有待导入的图片。</p><div><button id="cancel-batch" class="secondary-button">取消</button><button id="save-batch" class="primary-button" disabled>确认并批量保存</button></div></footer>
+  </dialog>
+  <dialog id="overwrite-dialog" aria-labelledby="overwrite-count"><form method="dialog"><div class="delete-content"><h2 id="overwrite-count">确认覆盖更新</h2><p id="overwrite-list"></p><p>这些款号的图片、版单号、分类和标签将以本次导入内容替换，未填写的信息也会清空。原有未被共用的图片会一并删除。</p><p>取消后可继续核对本批资料。</p></div><div class="delete-actions"><button value="cancel" class="secondary-button" id="cancel-overwrite">返回核对</button><button value="confirm" class="danger-button" id="confirm-overwrite">确认覆盖并导入</button></div></form></dialog>
+  <dialog id="delete-dialog" aria-labelledby="delete-title"><form method="dialog" id="delete-form"><div class="delete-content"><div class="eyebrow">DELETE CARD</div><h2 id="delete-title">彻底删除这张卡片？</h2><p id="delete-description"></p><p>卡片及其图片将从共享资料库移除，不放入回收站。其他卡片共用的图片会保留。</p><p>删除会同步给所有人，并清除未被其他卡片使用的云端图片。</p><p id="delete-error" role="alert" hidden></p></div><div class="delete-actions"><button id="cancel-delete" class="secondary-button" type="button">取消</button><button id="confirm-delete" class="danger-button" type="submit">删除并清空资料</button></div></form></dialog>
+  <div id="toast" class="toast" role="status" aria-live="polite"></div>
+  <noscript><p class="noscript">请启用浏览器 JavaScript 后使用款号搜索。</p></noscript>
+</body>
+</html>

@@ -1,6 +1,8 @@
 # SUBCREW 共享款式资料库
 
-在线访问：<https://subcrew-cards.458914253.workers.dev>
+在线访问：<https://xie1106.github.io/subcrew-cards/>
+
+GitHub Pages 从 `main` 分支的 `/docs` 发布网页。共享接口由 <https://subcrew-cards.458914253.workers.dev> 提供；页面和后台连接均需网络可达。`docs/index.html` 中的 `archive-api` 配置接口地址，后台仅允许本站和 `https://xie1106.github.io` 访问。Cloudflare 默认域名在部分网络中可能无法连接，此时网页会提示共享资料未加载，不能保存；不会把本机副本当作共享库。
 
 公开访问的手机和电脑网页。所有访问者共用一套卡片、原图和资料，上传、编辑和删除通过 WebSocket 同步。
 
@@ -48,9 +50,9 @@ node scripts/import-catalog.mjs https://你的网址 catalog.json 原图片根�
 
 ## 技术
 
-- `public/`：无框架 HTML/CSS/JavaScript 前端与 OCR 资源。
+- `docs/`：GitHub Pages 前端与 OCR 资源，同时作为 Worker 静态网页目录。
 - `src/worker.js`：Cloudflare Worker、SQLite Durable Object、图片存储及 WebSocket。
 - `scripts/import-catalog.mjs`：首次导入工具。
 - `wrangler.jsonc`：部署配置和数据库迁移。
 
-第三方 OCR 组件许可证保留在 `public/vendor/`。
+第三方 OCR 组件许可证保留在 `docs/vendor/`。

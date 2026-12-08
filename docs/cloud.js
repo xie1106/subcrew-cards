@@ -2,7 +2,11 @@
   'use strict';
   if(!document.querySelector('meta[name="archive-shared"]'))return;
   let archive,revision=-1,socket,retryTimer,pollTimer,refreshJob,saving=0,loaded=false;
-  const API='/api/',uploads=new Map();
+  const backend=['localhost','127.0.0.1'].includes(location.hostname)?null:document.querySelector('meta[name="archive-api"]')?.content;
+  const base=backend?new URL(backend).origin:location.origin;
+  const API=base+'/api/',uploads=new Map();
+  const displaySrc=src=>base!==location.origin&&/^\/media\/[a-f0-9]{64}$/.test(src)?base+src:src;
+  const storedSrc=src=>{try{const u=new URL(src,base);if(u.origin===base&&/^\/media\/[a-f0-9]{64}$/.test(u.pathname))return u.pathname;}catch{}return src;};
   function status(message,failed=false){const el=document.querySelector('#cloud-banner');if(el){el.textContent=message;el.classList.toggle('failed',failed);}}
   async function request(path,options={}){
     let response;
@@ -11,6 +15,7 @@
   }
   function apply(snapshot){
     if(snapshot.revision<revision)return;
+    for(const p of snapshot.products){p.images=p.images.map(displaySrc);for(const v of p.variants)v.images=v.images.map(displaySrc);}
     const A=archive,oldCurrent=A.state.current?.id;
     revision=snapshot.revision;loaded=true;A.data.products=snapshot.products;A.data.modifiedAt=snapshot.modifiedAt;
     for(const sku of A.favorites)if(!snapshot.products.some(p=>p.sku===sku))A.favorites.delete(sku);
@@ -27,7 +32,7 @@
   function connect(){
     if(socket&&[WebSocket.CONNECTING,WebSocket.OPEN].includes(socket.readyState))return;
     clearTimeout(retryTimer);
-    socket=new WebSocket(location.origin.replace(/^http/,'ws')+'/api/events');
+    socket=new WebSocket(base.replace(/^http/,'ws')+'/api/events');
     socket.onmessage=event=>{
       if(event.data==='pong')return;
       try{const message=JSON.parse(event.data);if((message.type==='changed'||message.type==='hello')&&message.revision!==revision)refresh();}catch{}
@@ -38,6 +43,7 @@
     if(!pollTimer)pollTimer=setInterval(()=>{if(document.visibilityState==='visible')refresh();},30000);
   }
   async function upload(src){
+    src=storedSrc(src);
     if(/^\/media\/[a-f0-9]{64}$/.test(src))return src;
     if(!src.startsWith('data:image/'))throw Error('图片来源不正确，请重新上传');
     if(!uploads.has(src)){
@@ -59,8 +65,9 @@
         toSave.push(value);
       }
       const snapshot=await request('commit',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({upserts:toSave,deletes:[]})});
+      apply(snapshot);
       for(const p of products){const saved=snapshot.products.find(s=>s.id===p.id);Object.assign(p,saved);}
-      apply(snapshot);return true;
+      return true;
     }catch(error){status(error.message,true);throw error;}
     finally{saving--;uploads.clear();queueMicrotask(refresh);}
   }

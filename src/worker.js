@@ -126,10 +126,17 @@ export default {
     const url=new URL(request.url);
     if(url.pathname.startsWith('/api/')||url.pathname.startsWith('/media/')){
       const origin=request.headers.get('Origin');
-      if(origin&&origin!==url.origin)return json({error:'不接受来自其他网站的写入'},403);
-      if(!['GET','HEAD'].includes(request.method)&&request.headers.get('Sec-Fetch-Site')==='cross-site')return json({error:'不接受来自其他网站的写入'},403);
+      const pagesOrigin='https://xie1106.github.io';
+      const allowed=!origin||origin===url.origin||origin===pagesOrigin;
+      if(!allowed)return json({error:'不接受来自其他网站的写入'},403);
+      if(!['GET','HEAD'].includes(request.method)&&request.headers.get('Sec-Fetch-Site')==='cross-site'&&origin!==pagesOrigin)return json({error:'不接受来自其他网站的写入'},403);
+      const cors=origin===pagesOrigin?{'Access-Control-Allow-Origin':pagesOrigin,'Vary':'Origin'}:{};
+      if(request.method==='OPTIONS')return new Response(null,{status:204,headers:{...cors,'Access-Control-Allow-Methods':'GET, HEAD, POST, OPTIONS','Access-Control-Allow-Headers':'Content-Type','Access-Control-Max-Age':'600'}});
       const library=env.LIBRARY.get(env.LIBRARY.idFromName('subcrew-main'));
-      return library.fetch(request);
+      const response=await library.fetch(request);
+      if(response.status===101)return response;
+      const headers=new Headers(response.headers);for(const [k,v] of Object.entries(cors))headers.set(k,v);
+      return new Response(response.body,{status:response.status,headers});
     }
     const response=await env.ASSETS.fetch(request);
     const headers=new Headers(response.headers);

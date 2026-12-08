@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "wrangler dev --port 8787",
     "deploy": "wrangler deploy",
-    "check": "node --check src/worker.js && node --check public/cloud.js && node --check public/editor.js && node --check public/batch.js"
+    "check": "node --check src/worker.js && node --check docs/cloud.js && node --check docs/editor.js && node --check docs/batch.js"
   },
   "devDependencies": {"wrangler": "4.171.1"}
 }
