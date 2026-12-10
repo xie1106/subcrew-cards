@@ -15,8 +15,9 @@
   try { const saved = JSON.parse(localStorage.getItem(storageKey) || '[]'); if (Array.isArray(saved)) favorites = new Set(saved.filter(sku => window.ARCHIVE_SHARED || knownSkus.has(sku))); } catch (_) { /* Browsing works without storage. */ }
   const state = { query:'', category:'', favoritesOnly:false, sort:'source', view:'grid', current:null, imageIndex:0 };
   const searchIndex = new Map(data.products.map(p => [p.sku, normalize([p.sku, ...p.tags, ...p.orders].join(' '))]));
-  const tagOptions=['1个膜','2个膜','3个膜','4个膜','车1标','车2标','车3标','车4标'];
-  const categories=tagOptions.map(name=>({name,count:data.products.filter(p=>p.tags.includes(name)).length}));
+  const tagOptions=['1个膜','2个膜','3个膜','4个膜','车1标','车2标','车3标','车4标','未设置'];
+  const matchesTag=(product,name)=>name==='未设置'?!product.tags.some(tag=>String(tag).trim()):product.tags.includes(name);
+  const categories=tagOptions.map(name=>({name,count:data.products.filter(p=>matchesTag(p,name)).length}));
   let toastTimer;
   let lastOpener;
   const toast = (message) => { $('#toast').textContent = message; $('#toast').classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('visible'), 2400); };
@@ -49,7 +50,7 @@
     $('#favorite-count').textContent = favorites.size;
   }
   function filteredProducts() {
-    let products = data.products.filter(p => (!state.category || p.tags.includes(state.category)) && (!state.favoritesOnly || favorites.has(p.sku)) && (!state.query.trim() || state.query.trim().split(/[,，;；\n]+/).some(term => term.trim() && searchIndex.get(p.sku).includes(normalize(term)))));
+    let products = data.products.filter(p => (!state.category || matchesTag(p,state.category)) && (!state.favoritesOnly || favorites.has(p.sku)) && (!state.query.trim() || state.query.trim().split(/[,，;；\n]+/).some(term => term.trim() && searchIndex.get(p.sku).includes(normalize(term)))));
     if (state.sort === 'asc') products.sort((a,b) => a.sku.localeCompare(b.sku, undefined, {numeric:true}));
     if (state.sort === 'desc') products.sort((a,b) => b.sku.localeCompare(a.sku, undefined, {numeric:true}));
     if (state.sort === 'images') products.sort((a,b) => b.images.length - a.images.length);
@@ -198,7 +199,7 @@
   function reindex() {
     knownSkus.clear();searchIndex.clear();categories.splice(0);
     for(const p of data.products){knownSkus.add(p.sku);searchIndex.set(p.sku,normalize([p.sku,...p.tags,...p.orders].join(' ')));}
-    for(const name of tagOptions)categories.push({name,count:data.products.filter(p=>p.tags.includes(name)).length});
+    for(const name of tagOptions)categories.push({name,count:data.products.filter(p=>matchesTag(p,name)).length});
     data.styleCount=data.products.length;data.imageCount=new Set(data.products.flatMap(p=>p.images)).size;
   }
   window.ARCHIVE={data,state,render,reindex,openDetail,toast,cycleImage,favorites,saveFavorites,moveCard};
