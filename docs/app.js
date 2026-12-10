@@ -42,7 +42,8 @@
   }
   function renderNavigation() {
     $('#categories').innerHTML = categories.map(c => categoryButton(c.name,c.count)).join('');
-    $('#mobile-categories').innerHTML = categoryButton('', data.styleCount, true) + categories.map(c => categoryButton(c.name,c.count,true)).join('');
+    const mobileOrder=['1个膜','2个膜','3个膜','4个膜','未设置','车1标','车2标','车3标','车4标'];
+    $('#mobile-categories').innerHTML = categoryButton('', data.styleCount, true) + mobileOrder.map(name=>{const c=categories.find(c=>c.name===name);return categoryButton(name,c?.count||0,true);}).join('');
     $('#all-styles').classList.toggle('active', !state.category && !state.favoritesOnly);
     $('#all-styles').setAttribute('aria-pressed', String(!state.category && !state.favoritesOnly));
     $('#top-favorites').classList.toggle('selected', state.favoritesOnly);
