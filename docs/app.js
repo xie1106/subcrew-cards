@@ -14,8 +14,9 @@
   let favorites = new Set();
   try { const saved = JSON.parse(localStorage.getItem(storageKey) || '[]'); if (Array.isArray(saved)) favorites = new Set(saved.filter(sku => window.ARCHIVE_SHARED || knownSkus.has(sku))); } catch (_) { /* Browsing works without storage. */ }
   const state = { query:'', category:'', favoritesOnly:false, sort:'source', view:'grid', current:null, imageIndex:0 };
-  const searchIndex = new Map(data.products.map(p => [p.sku, normalize([p.sku, p.brand, ...p.categories, ...p.tags, ...p.orders].join(' '))]));
-  const categories = [...new Set(data.products.flatMap(p => p.categories))].map(name => ({ name, count:data.products.filter(p => p.categories.includes(name)).length }));
+  const searchIndex = new Map(data.products.map(p => [p.sku, normalize([p.sku, ...p.tags, ...p.orders].join(' '))]));
+  const tagOptions=['1个膜','2个膜','3个膜','4个膜','车1标','车2标','车3标','车4标'];
+  const categories=tagOptions.map(name=>({name,count:data.products.filter(p=>p.tags.includes(name)).length}));
   let toastTimer;
   let lastOpener;
   const toast = (message) => { $('#toast').textContent = message; $('#toast').classList.add('visible'); clearTimeout(toastTimer); toastTimer = setTimeout(() => $('#toast').classList.remove('visible'), 2400); };
@@ -36,7 +37,7 @@
   }
   function categoryButton(name, count, mobile=false) {
     const active = state.category === name && !state.favoritesOnly;
-    return `<button type="button" data-category="${escape(name)}" class="${active ? 'active' : ''}" aria-pressed="${active}">${escape(name || '全部')}${mobile ? '' : `<b>${count}</b>`}</button>`;
+    return `<button type="button" data-category="${escape(name)}" class="${active ? 'active' : ''}" aria-pressed="${active}">${escape(name || '全部')}<b>${count}</b></button>`;
   }
   function renderNavigation() {
     $('#categories').innerHTML = categories.map(c => categoryButton(c.name,c.count)).join('');
@@ -48,7 +49,7 @@
     $('#favorite-count').textContent = favorites.size;
   }
   function filteredProducts() {
-    let products = data.products.filter(p => (!state.category || p.categories.includes(state.category)) && (!state.favoritesOnly || favorites.has(p.sku)) && (!state.query.trim() || state.query.trim().split(/[,，;；\n]+/).some(term => term.trim() && searchIndex.get(p.sku).includes(normalize(term)))));
+    let products = data.products.filter(p => (!state.category || p.tags.includes(state.category)) && (!state.favoritesOnly || favorites.has(p.sku)) && (!state.query.trim() || state.query.trim().split(/[,，;；\n]+/).some(term => term.trim() && searchIndex.get(p.sku).includes(normalize(term)))));
     if (state.sort === 'asc') products.sort((a,b) => a.sku.localeCompare(b.sku, undefined, {numeric:true}));
     if (state.sort === 'desc') products.sort((a,b) => b.sku.localeCompare(a.sku, undefined, {numeric:true}));
     if (state.sort === 'images') products.sort((a,b) => b.images.length - a.images.length);
@@ -87,10 +88,10 @@
     $('#active-filters').hidden = !filters.length;
     $('#active-filters').innerHTML = filters.join('') + (filters.length > 1 ? '<button class="reset-filters" data-clear="all">清除筛选</button>' : '');
     $('#cards').className = `cards${state.view === 'list' ? ' list' : ''}`;
-    $('#cards').innerHTML = products.map((p,i) => `<article class="card"><div class="card-open" role="button" tabindex="0" data-sku="${escape(p.sku)}" aria-label="查看 ${escape(p.sku)}，${p.images.length} 张图片"><div class="card-image"><img src="${escape(p.images[0])}" alt="${escape(p.sku)} ${escape(p.categories.join('、'))}" loading="${i < 8 ? 'eager' : 'lazy'}" decoding="async" width="300" height="300">${p.images.length > 1 ? `<span class="image-count">${icon('copy')}${p.images.length} 张图片</span>` : ''}</div><div class="card-info"><div class="card-meta"><span class="category-tag">${escape(p.categories.join(' / ') || '未分类')}</span><span class="brand-name">${escape(p.brand)}</span></div><h3 class="card-sku"><button type="button" class="card-copy" data-copy-value="${escape(p.sku)}" data-copy-label="款号" title="点击复制款号" aria-label="复制款号 ${escape(p.sku)}">${escape(p.sku)}</button></h3><div class="card-orders"><span>版单号</span><div>${p.orders.length?p.orders.map(order=>`<button type="button" class="card-copy" data-copy-value="${escape(order)}" data-copy-label="版单号" title="点击复制版单号" aria-label="复制版单号 ${escape(order)}">${escape(order)}</button>`).join(''):'<span class="no-order">未填写</span>'}</div></div><div class="card-orders card-updated"><span>更新日期</span><div><time>${updateDate(p.updatedAt)}</time></div></div><div class="card-bottom"><span class="tag-label ${p.tags.length ? '' : 'no-tag'}">${escape(p.tags.join(' · ') || '暂无商品标签')}</span>${icon('arrow')}</div></div></div><button class="favorite-button ${favorites.has(p.sku) ? 'saved' : ''}" data-favorite="${escape(p.sku)}" aria-label="${favorites.has(p.sku) ? '取消收藏' : '收藏'} ${escape(p.sku)}" aria-pressed="${favorites.has(p.sku)}">${icon('heart')}</button></article>`).join('');
+    $('#cards').innerHTML = products.map((p,i) => `<article class="card"><div class="card-open" role="button" tabindex="0" data-sku="${escape(p.sku)}" aria-label="查看 ${escape(p.sku)}，${p.images.length} 张图片"><div class="card-image"><img src="${escape(p.images[0])}" alt="${escape(p.sku)}" loading="${i < 8 ? 'eager' : 'lazy'}" decoding="async" width="300" height="300">${p.images.length > 1 ? `<span class="image-count">${icon('copy')}${p.images.length} 张图片</span>` : ''}</div><div class="card-info"><h3 class="card-sku"><button type="button" class="card-copy" data-copy-value="${escape(p.sku)}" data-copy-label="款号" title="点击复制款号" aria-label="复制款号 ${escape(p.sku)}">${escape(p.sku)}</button></h3><div class="card-orders"><span>版单号</span><div>${p.orders.length?p.orders.map(order=>`<button type="button" class="card-copy" data-copy-value="${escape(order)}" data-copy-label="版单号" title="点击复制版单号" aria-label="复制版单号 ${escape(order)}">${escape(order)}</button>`).join(''):'<span class="no-order">未填写</span>'}</div></div><div class="card-orders card-updated"><span>更新日期</span><div><time>${updateDate(p.updatedAt)}</time></div></div><div class="card-bottom"><span class="tag-label ${p.tags.length ? '' : 'no-tag'}">${escape(p.tags.join(' · ') || '暂无商品标签')}</span>${icon('arrow')}</div></div></div><button class="favorite-button ${favorites.has(p.sku) ? 'saved' : ''}" data-favorite="${escape(p.sku)}" aria-label="${favorites.has(p.sku) ? '取消收藏' : '收藏'} ${escape(p.sku)}" aria-pressed="${favorites.has(p.sku)}">${icon('heart')}</button></article>`).join('');
     $('#empty').hidden = products.length !== 0;
     $('#empty h3').textContent = state.favoritesOnly && !favorites.size ? '还没有收藏的款式' : '没有找到匹配的款式';
-    $('#empty p').textContent = state.favoritesOnly && !favorites.size ? '点击卡片右上角的爱心，把常用款式留在这里。' : '试试部分款号，或清除分类与搜索条件。';
+    $('#empty p').textContent = state.favoritesOnly && !favorites.size ? '点击卡片右上角的爱心，把常用款式留在这里。' : '试试部分款号，或清除标签与搜索条件。';
     if(window.ARCHIVE_SHARED&&!data.products.length){
       const loading=!state.sharedStatus||state.sharedStatus==='loading',failed=state.sharedStatus==='error';
       $('#empty h3').textContent=loading?'正在加载共享资料':failed?'共享资料暂时未能加载':'共享资料库还没有卡片';
@@ -144,10 +145,10 @@
     const product=data.products.find(p=>p.sku===sku);if(!product)return;
     state.current=product;state.imageIndex=0;lastOpener=opener;
     $('#detail-sku').textContent=product.sku;
-    $('#detail-category').innerHTML=product.categories.map(c=>`<span>${escape(c)}</span>`).join('');
-    $('#detail-fields').innerHTML=[['品牌',product.brand],['款号',product.sku],['商品标签',product.tags.join('\n')||'原表未填写'],['版单号',product.orders.join('\n')||'原表未填写'],['图片',`${product.images.length} 张`]].map(([name,value])=>`<dt>${name}</dt><dd>${escape(value)}</dd>`).join('');
+    $('#detail-category').innerHTML='';
+    $('#detail-fields').innerHTML=[['款号',product.sku],['商品标签',product.tags.join('\n')||'原表未填写'],['版单号',product.orders.join('\n')||'原表未填写'],['图片',`${product.images.length} 张`]].map(([name,value])=>`<dt>${name}</dt><dd>${escape(value)}</dd>`).join('');
     const variants=product.variants;
-    $('#variant-details').innerHTML=variants.length>1 ? `<details><summary>查看 ${variants.length} 组原始资料对应关系</summary>${variants.map((v,i)=>`<div class="variant"><strong>资料 ${i+1}</strong> · ${escape(v.category||'未分类')}<br>标签：${escape(v.tags||'未填写')}<br>版单号：${escape(v.order||'未填写')}<br>对应图片：${v.images.map(src=>product.images.indexOf(src)+1).join('、')||'无'}</div>`).join('')}</details>`:'';
+    $('#variant-details').innerHTML=variants.length>1 ? `<details><summary>查看 ${variants.length} 组原始资料对应关系</summary>${variants.map((v,i)=>`<div class="variant"><strong>资料 ${i+1}</strong><br>标签：${escape(v.tags||'未填写')}<br>版单号：${escape(v.order||'未填写')}<br>对应图片：${v.images.map(src=>product.images.indexOf(src)+1).join('、')||'无'}</div>`).join('')}</details>`:'';
     updateImage();updateDetailFavorite();
     if(!$('#detail').open) $('#detail').showModal();
     document.body.classList.add('modal-open');setHash(sku);
@@ -196,8 +197,8 @@
   window.addEventListener('storage',e=>{if(window.ARCHIVE_SHARED||e.key!==storageKey)return;try{const saved=JSON.parse(e.newValue||'[]');favorites.clear();if(Array.isArray(saved))for(const sku of saved)if(knownSkus.has(sku))favorites.add(sku);render();updateDetailFavorite();}catch(_){}});
   function reindex() {
     knownSkus.clear();searchIndex.clear();categories.splice(0);
-    for(const p of data.products){knownSkus.add(p.sku);searchIndex.set(p.sku,normalize([p.sku,p.brand,...p.categories,...p.tags,...p.orders].join(' ')));}
-    for(const name of new Set(data.products.flatMap(p=>p.categories)))categories.push({name,count:data.products.filter(p=>p.categories.includes(name)).length});
+    for(const p of data.products){knownSkus.add(p.sku);searchIndex.set(p.sku,normalize([p.sku,...p.tags,...p.orders].join(' ')));}
+    for(const name of tagOptions)categories.push({name,count:data.products.filter(p=>p.tags.includes(name)).length});
     data.styleCount=data.products.length;data.imageCount=new Set(data.products.flatMap(p=>p.images)).size;
   }
   window.ARCHIVE={data,state,render,reindex,openDetail,toast,cycleImage,favorites,saveFavorites,moveCard};

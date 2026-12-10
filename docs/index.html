@@ -10,15 +10,15 @@
   <title>加工设计制单</title>
   <link rel="icon" type="image/svg+xml" href="favicon.svg">
   <link rel="stylesheet" href="styles.css">
-  <link rel="stylesheet" href="editor.css?v=20261208-drag14">
-  <script defer src="cloud.js?v=20261208-drag14"></script>
+  <link rel="stylesheet" href="editor.css?v=20261210-tags15">
+  <script defer src="cloud.js?v=20261210-tags15"></script>
   <script defer src="data.js"></script>
-  <script defer src="app.js?v=20261208-drag14"></script>
+  <script defer src="app.js?v=20261210-tags15"></script>
   <script defer src="vendor/tesseract.min.js"></script>
-  <script defer src="ocr.js?v=20261208-drag14"></script>
-  <script defer src="editor.js?v=20261208-drag14"></script>
-  <script defer src="drag.js?v=20261208-drag14"></script>
-  <script defer src="batch.js?v=20261208-drag14"></script>
+  <script defer src="ocr.js?v=20261210-tags15"></script>
+  <script defer src="editor.js?v=20261210-tags15"></script>
+  <script defer src="drag.js?v=20261210-tags15"></script>
+  <script defer src="batch.js?v=20261210-tags15"></script>
   <script defer src="delete.js"></script>
 </head>
 <body>
@@ -51,29 +51,29 @@
         </div>
         <div class="search-hint"><span>支持完整款号或部分数字，也可搜索版单号、商品标签</span><span id="source-note">原表重复记录已合并</span></div>
       </section>
-      <div id="mobile-categories" class="mobile-categories" aria-label="款式分类"></div>
+      <div id="mobile-categories" class="mobile-categories" aria-label="标签统计"></div>
         <div class="toolbar"><div class="result-label"><h2 id="view-title">全部款式</h2><span id="result-count" role="status" aria-live="polite"></span></div><div class="view-tools"><label class="sr-only" for="sort">排序方式</label><select id="sort"><option value="source">手动顺序</option><option value="asc">款号 A → Z</option><option value="desc">款号 Z → A</option><option value="images">图片数量优先</option></select><span class="tool-divider"></span><button id="grid-view" class="icon-button selected" aria-label="网格视图" aria-pressed="true"><svg><use href="#i-grid"/></svg></button><button id="list-view" class="icon-button" aria-label="列表视图" aria-pressed="false"><svg><use href="#i-list"/></svg></button></div></div>
         <div id="active-filters" class="active-filters" hidden></div>
   </div>
   </div>
   <div class="workspace">
-    <aside class="sidebar" aria-label="款式分类">
+    <aside class="sidebar" aria-label="标签统计">
       <div class="side-heading">资料浏览 <span>LIBRARY</span></div>
       <button id="all-styles" class="side-all active"><svg><use href="#i-grid"/></svg><span>全部款式</span><b id="all-count"></b></button>
-      <div class="category-heading">款式分类</div>
+      <div class="category-heading">标签统计</div>
       <nav id="categories" class="category-list"></nav>
       <div class="sidebar-note"><span class="status-dot"></span>资料已整理归档<p>来源：sub.xlsx<br>更新于 2026.12.08</p></div>
     </aside>
     <main>
       <section class="library" aria-label="搜索结果">
         <div id="cards" class="cards"></div>
-        <div id="empty" class="empty" hidden><svg><use href="#i-search"/></svg><h3>没有找到匹配的款式</h3><p>试试部分款号，或清除分类与搜索条件。</p><button id="reset" class="primary-button">查看全部款式</button></div>
+        <div id="empty" class="empty" hidden><svg><use href="#i-search"/></svg><h3>没有找到匹配的款式</h3><p>试试部分款号，或清除标签与搜索条件。</p><button id="reset" class="primary-button">查看全部款式</button></div>
         <div class="library-end" id="library-end"></div>
       </section>
       <footer><span>SUBCREW <span class="footer-light">/ STYLE ARCHIVE</span></span><span>款式归档 · 随时查找</span></footer>
     </main>
   </div>
-  <dialog id="detail" aria-label="款式图片预览"><div class="detail-wrap"><button id="close-detail" class="icon-button close-detail" aria-label="关闭详情"><svg><use href="#i-close"/></svg></button><div class="gallery"><div class="image-stage"><img id="detail-image" alt=""><button id="prev-image" class="gallery-arrow prev" aria-label="上一张图片"><svg><use href="#i-arrow"/></svg></button><button id="next-image" class="gallery-arrow next" aria-label="下一张图片"><svg><use href="#i-arrow"/></svg></button><span id="image-counter"></span></div><div id="thumbnails" class="thumbnails"></div><p class="image-note">图片来自原始表格，清晰度以原图为准</p></div><div class="detail-info" hidden><div class="eyebrow">STYLE DETAILS</div><h2 id="detail-sku"></h2><div id="detail-category" class="detail-category"></div><dl id="detail-fields"></dl><div id="variant-details"></div><div class="detail-actions"><a id="download-image" class="primary-button" download><svg><use href="#i-download"/></svg>下载当前图片</a><button id="detail-favorite" class="secondary-button"><svg><use href="#i-heart"/></svg><span>收藏款式</span></button><button id="copy-sku" class="text-button"><svg><use href="#i-copy"/></svg>复制款号</button><button id="copy-link" class="text-button">复制款式链接 ↗</button></div><p class="favorite-note">收藏仅保存在当前浏览器中</p></div></div></dialog>
+  <dialog id="detail" aria-label="款式图片预览"><div class="detail-wrap"><button id="close-detail" class="icon-button close-detail" aria-label="关闭详情"><svg><use href="#i-close"/></svg></button><div class="gallery"><div class="image-stage"><img id="detail-image" alt=""><button id="prev-image" class="gallery-arrow prev" aria-label="上一张图片"><svg><use href="#i-arrow"/></svg></button><button id="next-image" class="gallery-arrow next" aria-label="下一张图片"><svg><use href="#i-arrow"/></svg></button><span id="image-counter"></span></div><div id="thumbnails" class="thumbnails"></div><p class="image-note">图片来自原始表格，清晰度以原图为准</p></div><div class="detail-info" hidden><div class="eyebrow">STYLE DETAILS</div><h2 id="detail-sku"></h2><div id="detail-category" class="detail-category"></div><dl id="detail-fields"></dl><div id="variant-details"></div><div class="detail-actions"><a id="download-image" class="primary-button" download><svg><use href="#i-download"/></svg>下载当前图片</a><button id="detail-favorite" class="secondary-button"><svg><use href="#i-heart"/></svg><span>收藏款式</span></button><button id="copy-sku" class="text-button"><svg><use href="#i-copy"/></svg>复制款号</button><button id="copy-link" class="text-button">复制款式链接 ↗</button></div><p class="favorite-note">收藏已共享保存，其他设备点击“同步资料”更新</p></div></div></dialog>
   <dialog id="editor" aria-labelledby="editor-title">
     <form id="edit-form" novalidate>
       <header class="editor-header"><div><div class="eyebrow">EDIT YOUR ARCHIVE</div><h2 id="editor-title">编辑图片与资料</h2></div><button type="button" id="cancel-edit-top" class="icon-button" aria-label="取消编辑"><svg><use href="#i-close"/></svg></button></header>
@@ -91,8 +91,6 @@
         <div class="editor-fields"><h3>款式资料 <span>所有字段均可修改</span></h3>
           <label>款号 <b>*</b><input id="edit-sku" required maxlength="100" placeholder="自动识别后可在这里修改" autocomplete="off" spellcheck="false"></label>
           <div id="duplicate-sku" class="duplicate-sku" hidden><span>此款号已收录，保存时提示确认覆盖。</span><button type="button" id="merge-existing">使用已有款号</button></div>
-          <label>品牌<input id="edit-brand" maxlength="200" placeholder="例如 SUBCREW"></label>
-          <label>分类<textarea id="edit-categories" rows="2" placeholder="例如 长袖T；多个分类可分行填写"></textarea></label>
           <fieldset class="tag-field"><legend>商品标签（可多选）</legend><div id="edit-tags" class="tag-choices"></div></fieldset>
           <label>版单号<textarea id="edit-orders" rows="2" placeholder="自动识别后可修改；多个版单号可分行填写"></textarea></label>
           <details id="edit-variants-details"><summary>编辑原始资料对应关系（可选）</summary><p class="field-note">这里可单独调整每组原始资料的标签、版单号与图片关联。</p><div id="edit-variants"></div></details>
@@ -115,7 +113,7 @@
     </div>
     <footer class="editor-footer"><p id="batch-summary">还没有待导入的图片。</p><div><button id="cancel-batch" class="secondary-button">取消</button><button id="save-batch" class="primary-button" disabled>确认并批量保存</button></div></footer>
   </dialog>
-  <dialog id="overwrite-dialog" aria-labelledby="overwrite-count"><form method="dialog"><div class="delete-content"><h2 id="overwrite-count">确认覆盖更新</h2><p id="overwrite-list"></p><p>这些款号的图片、版单号、分类和标签将以本次导入内容替换，未填写的信息也会清空。原有未被共用的图片会一并删除。</p><p>取消后可继续核对本批资料。</p></div><div class="delete-actions"><button value="cancel" class="secondary-button" id="cancel-overwrite">返回核对</button><button value="confirm" class="danger-button" id="confirm-overwrite">确认覆盖并导入</button></div></form></dialog>
+  <dialog id="overwrite-dialog" aria-labelledby="overwrite-count"><form method="dialog"><div class="delete-content"><h2 id="overwrite-count">确认覆盖更新</h2><p id="overwrite-list"></p><p>这些款号的图片、版单号和标签将以本次导入内容替换，未填写的信息也会清空。原有未被共用的图片会一并删除。</p><p>取消后可继续核对本批资料。</p></div><div class="delete-actions"><button value="cancel" class="secondary-button" id="cancel-overwrite">返回核对</button><button value="confirm" class="danger-button" id="confirm-overwrite">确认覆盖并导入</button></div></form></dialog>
   <dialog id="delete-dialog" aria-labelledby="delete-title"><form method="dialog" id="delete-form"><div class="delete-content"><div class="eyebrow">DELETE CARD</div><h2 id="delete-title">彻底删除这张卡片？</h2><p id="delete-description"></p><p>卡片及其图片将从共享资料库移除，不放入回收站。其他卡片共用的图片会保留。</p><p>删除会同步给所有人，并清除未被其他卡片使用的云端图片。</p><p id="delete-error" role="alert" hidden></p></div><div class="delete-actions"><button id="cancel-delete" class="secondary-button" type="button">取消</button><button id="confirm-delete" class="danger-button" type="submit">删除并清空资料</button></div></form></dialog>
   <div id="toast" class="toast" role="status" aria-live="polite"></div>
   <noscript><p class="noscript">请启用浏览器 JavaScript 后使用款号搜索。</p></noscript>

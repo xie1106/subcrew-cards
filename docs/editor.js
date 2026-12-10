@@ -95,11 +95,11 @@
   }
   function renderVariants(){
     $('#edit-variants-details').hidden=!draft.variants.length;
-    $('#edit-variants').innerHTML=draft.variants.map((v,i)=>`<section class="variant-editor"><h4>原始资料 ${i+1}</h4>${[['category','分类'],['order','版单号']].map(([key,label])=>`<label>${label}<input data-variant="${i}" data-variant-field="${key}" value="${esc(v[key])}"></label>`).join('')}<fieldset class="tag-field"><legend>商品标签（可多选）</legend><div class="tag-choices" data-variant-tags="${i}">${tagChoices(v.tags)}</div></fieldset><div class="variant-image-choices">关联图片：${draft.images.map((img,j)=>`<label><input type="checkbox" data-variant-image="${i}" value="${img.key}" ${v.keys.includes(img.key)?'checked':''}>图片 ${j+1}</label>`).join('')}</div></section>`).join('');
+    $('#edit-variants').innerHTML=draft.variants.map((v,i)=>`<section class="variant-editor"><h4>原始资料 ${i+1}</h4>${[['order','版单号']].map(([key,label])=>`<label>${label}<input data-variant="${i}" data-variant-field="${key}" value="${esc(v[key])}"></label>`).join('')}<fieldset class="tag-field"><legend>商品标签（可多选）</legend><div class="tag-choices" data-variant-tags="${i}">${tagChoices(v.tags)}</div></fieldset><div class="variant-image-choices">关联图片：${draft.images.map((img,j)=>`<label><input type="checkbox" data-variant-image="${i}" value="${img.key}" ${v.keys.includes(img.key)?'checked':''}>图片 ${j+1}</label>`).join('')}</div></section>`).join('');
   }
   function fillFields(){
-    $('#edit-sku').value=draft.sku;$('#edit-brand').value=draft.brand;
-    for(const key of ['categories','orders'])$('#edit-'+key).value=draft[key].join('\n');
+    $('#edit-sku').value=draft.sku;
+    for(const key of ['orders'])$('#edit-'+key).value=draft[key].join('\n');
     $('#edit-tags').innerHTML=tagChoices(draft.tags);
     duplicateHint();
   }
@@ -236,7 +236,7 @@
     const match=findExisting(sku,lines($('#edit-orders').value),draft.id);
     if(match){saveBusy=true;let accepted;try{accepted=await confirmOverwrite([`${sku} → ${match.sku}`]);}finally{saveBusy=false;}if(!accepted||!draft)return;sku=match.sku;}
     collectVariants();
-    const product={...(originalDraft||{}),id:draft.id||'user-'+crypto.randomUUID(),sku,brand:$('#edit-brand').value.trim(),categories:lines($('#edit-categories').value),tags:readTags($('#edit-tags')),orders:lines($('#edit-orders').value),images:draft.images.map(i=>i.src),sourceRows:originalDraft?.sourceRows||[],variants:draft.variants.map(v=>({category:v.category.trim(),tags:v.tags.trim(),order:v.order.trim(),images:v.keys.map(k=>draft.images.find(i=>i.key===k)?.src).filter(Boolean)})),updatedAt:Date.now()};
+    const product={...(originalDraft||{}),id:draft.id||'user-'+crypto.randomUUID(),sku,brand:draft.brand,categories:clone(draft.categories),tags:readTags($('#edit-tags')),orders:lines($('#edit-orders').value),images:draft.images.map(i=>i.src),sourceRows:originalDraft?.sourceRows||[],variants:draft.variants.map(v=>({category:v.category.trim(),tags:v.tags.trim(),order:v.order.trim(),images:v.keys.map(k=>draft.images.find(i=>i.key===k)?.src).filter(Boolean)})),updatedAt:Date.now()};
     const deletes=match&&draft.id?[{id:draft.id,revision:originalDraft.revision??0}]:[];
     if(match){product.id=match.id;product.revision=match.revision??0;}
     if(!product.variants.length)product.variants=[{category:product.categories.join('、'),tags:product.tags.join('、'),order:product.orders.join('、'),images:[...product.images]}];
