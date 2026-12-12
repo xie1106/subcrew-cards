@@ -125,3 +125,5 @@
  .library-controls .mobile-categories button b{font-size:9px}
 }
 @media(max-width:360px){.library-controls .mobile-categories{gap:4px}.library-controls .mobile-categories button{font-size:10px;gap:2px}}
+
+.catalog-heading .stats{margin-left:auto}
